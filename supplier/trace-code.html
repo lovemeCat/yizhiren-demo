@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>溯源码管理 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>溯源码生成与绑定</h1>
+          <p>一个溯源码对应一个采摘批次，绑定后消费者扫码即可看到完整生产档案</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="production.html?tab=harvest">采摘批次</a>
+          <button class="btn btn-primary" id="newBtn">生成溯源码</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <div class="split">
+        <section class="card">
+          <div class="card-head"><h2>已生成的溯源码</h2><span class="card-head-sub" id="listSub"></span></div>
+          <div class="card-body card-body-tight" id="listBox"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>标签样式预览</h2></div>
+          <div class="card-body">
+            <div class="trace-label" id="labelBox">
+              <div class="trace-label-head">澄迈福橙 · 特级果</div>
+              <div class="trace-label-code mono">OG26A1101001</div>
+              <div class="trace-label-foot">扫码溯源 · 益智仁平台</div>
+            </div>
+            <p class="small muted mt-16">实际印刷标签时，把编码替换成二维码图片即可。
+              演示版通过输入编码或链接 <span class="mono">customer/trace.html?code=…</span> 查询。</p>
+            <button class="btn btn-secondary btn-block mt-16" id="printLabel">打印标签</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'supplier', active: 'supplier/trace-code.html', title: '溯源码管理' });
+  if (!me) return;
+
+  var traces = [], goods = [], harvests = [];
+
+  function stat(icon, value, label) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon">' + UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  function render() {
+    UI.qs('#stats').innerHTML =
+      stat('qr-code', traces.length, '已生成溯源码') +
+      stat('scan', UI.money(UI.sum(traces, function (t) { return t.scanCount; })), '累计查询次数') +
+      stat('package', traces.filter(function (t) { return t.orderId; }).length, '已绑定订单') +
+      stat('link', traces.filter(function (t) { return !t.orderId; }).length, '未绑定订单');
+
+    UI.qs('#listSub').textContent = traces.length + ' 条';
+    UI.qs('#listBox').innerHTML = traces.length ? UI.table({
+      head: ['溯源码', '商品', '批次', '绑定订单', { text: '查询次数', align: 'right' }, '生成日期', { text: '操作', align: 'right' }],
+      rows: traces.map(function (t) {
+        return [
+          '<span class="mono strong">' + t.code + '</span>',
+          '<span class="small">' + UI.esc(t.goodsName || '-') + '</span>',
+          '<span class="mono small">' + t.batch + '</span>',
+          t.orderNo ? '<span class="mono small">' + t.orderNo + '</span>' : '<span class="badge badge-muted">未绑定</span>',
+          { cls: 'num', html: UI.money(t.scanCount) },
+          '<span class="muted small">' + t.createdAt + '</span>',
+          { cls: 'cell-actions', html:
+            '<button class="btn btn-text" data-copy="' + t.code + '">复制</button>' +
+            '<a class="btn btn-text" href="../customer/trace.html?code=' + t.code + '">预览</a>' }
+        ];
+      })
+    }) : UI.empty('还没有溯源码', 'qr-code');
+  }
+
+  function load() {
+    Promise.all([API.listTraces(), API.listGoods({ supplierId: me.id }), API.listHarvests()]).then(function (res) {
+      traces = res[0]; goods = res[1]; harvests = res[2];
+      render();
+      if (traces[0]) UI.qs('.trace-label-code').textContent = traces[0].code;
+    });
+  }
+
+  UI.qs('#newBtn').addEventListener('click', function () {
+    var m = UI.modal({
+      title: '生成溯源码',
+      sub: '选择采摘批次与商品，系统按批次生成唯一编码',
+      size: 'lg',
+      body: '<div class="form-grid">' +
+        '<div class="field span-2"><label class="field-label">采摘批次<em>*</em></label><select class="select" id="tHarv">' +
+          harvests.map(function (h) {
+            return '<option value="' + h.id + '">' + h.batch + ' · ' + UI.esc(h.plotName || '') + ' · ' + UI.money(h.qty) + h.unit + '</option>';
+          }).join('') + '</select></div>' +
+        '<div class="field"><label class="field-label">商品<em>*</em></label><select class="select" id="tGoods">' +
+          goods.map(function (g) { return '<option value="' + g.id + '">' + UI.esc(g.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label class="field-label">绑定订单</label><select class="select" id="tOrder"><option value="">暂不绑定</option></select></div>' +
+        '<div class="field span-2"><label class="field-label">溯源码（留空自动生成）</label>' +
+          '<input class="input mono" id="tCode" placeholder="OG26A1101xxx"></div>' +
+        '</div>' +
+        '<p class="small muted mt-8">编码规则：OG + 年份(2) + 产地码 + 批次序号。同一批次可重复申请多枚码，用于不同包装规格。</p>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="ok">生成并绑定</button>'
+    });
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      var hid = m.q('#tHarv').value;
+      var h = harvests.filter(function (x) { return x.id === hid; })[0];
+      if (!h) return UI.toast('请选择采摘批次');
+      API.createTrace({
+        goodsId: m.q('#tGoods').value,
+        batch: h.batch,
+        plotId: h.plotId,
+        harvestId: h.id,
+        orderId: m.q('#tOrder').value || null,
+        code: m.q('#tCode').value.trim()
+      }).then(function (r) {
+        m.close();
+        UI.toast('溯源码 ' + r.trace.code + ' 已生成', 'success');
+        load();
+      });
+    });
+  });
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-copy]');
+    if (!c) return;
+    var code = c.getAttribute('data-copy');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () { UI.toast('已复制 ' + code, 'success'); });
+    } else {
+      UI.toast('编码：' + code);
+    }
+    UI.qs('.trace-label-code').textContent = code;
+  });
+
+  UI.qs('#printLabel').addEventListener('click', function () { window.print(); });
+
+  load();
+})();
+</script>
+</body>
+</html>

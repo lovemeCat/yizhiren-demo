@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>货源市场 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>货源市场</h1>
+          <p id="pageSub">正在加载货源…</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="order-list.html">我的订单</a>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input class="input" id="kw" placeholder="搜品名、产地、品类">
+        </div>
+        <select class="select" id="cat">
+          <option value="">全部品类</option>
+        </select>
+        <select class="select" id="sort">
+          <option value="default">默认排序</option>
+          <option value="price-asc">价格从低到高</option>
+          <option value="price-desc">价格从高到低</option>
+          <option value="sales">销量优先</option>
+          <option value="stock">库存充足优先</option>
+        </select>
+        <div class="toolbar-right">
+          <span class="small muted" id="countTip"></span>
+        </div>
+      </div>
+
+      <div class="p-grid" id="goodsBox"></div>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'buyer', active: 'customer/goods.html', title: '货源市场' });
+  if (!me) return;
+
+  var all = [];
+  var state = { kw: '', cat: '', sort: 'default' };
+
+  function render() {
+    var list = all.slice();
+    if (state.cat) list = list.filter(function (g) { return g.category === state.cat; });
+    if (state.kw) {
+      var k = state.kw.toLowerCase();
+      list = list.filter(function (g) {
+        return (g.name + g.origin + g.category + g.spec).toLowerCase().indexOf(k) >= 0;
+      });
+    }
+    if (state.sort === 'price-asc') list.sort(function (a, b) { return a.price - b.price; });
+    if (state.sort === 'price-desc') list.sort(function (a, b) { return b.price - a.price; });
+    if (state.sort === 'sales') list.sort(function (a, b) { return b.sales - a.sales; });
+    if (state.sort === 'stock') list.sort(function (a, b) { return b.stock - a.stock; });
+
+    UI.qs('#countTip').textContent = '共 ' + list.length + ' 个货源';
+    UI.qs('#goodsBox').innerHTML = list.length
+      ? list.map(function (g) { return UI.goodsCard(g); }).join('')
+      : '<div style="grid-column:1/-1">' + UI.empty('没有匹配的货源', 'search') + '</div>';
+  }
+
+  API.listGoods({ status: 'on' }).then(function (list) {
+    all = list;
+    var cats = [];
+    list.forEach(function (g) { if (cats.indexOf(g.category) < 0) cats.push(g.category); });
+    UI.qs('#cat').innerHTML = '<option value="">全部品类</option>' +
+      cats.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+    UI.qs('#pageSub').textContent = '合作社统一供货 · 共 ' + list.length + ' 个在售货源 · 支持一码溯源';
+    render();
+
+    var open = UI.param('open');
+    if (open) {
+      var target = list.filter(function (g) { return g.id === open; })[0];
+      if (target) openBuy(target);
+    }
+  }).catch(function (err) {
+    UI.toast('货源加载失败：' + (err.message || err), 'error');
+  });
+
+  UI.qs('#kw').addEventListener('input', UI.debounce(function (e) {
+    state.kw = e.target.value.trim();
+    render();
+  }, 220));
+  UI.qs('#cat').addEventListener('change', function (e) { state.cat = e.target.value; render(); });
+  UI.qs('#sort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
+
+  /* ---------- 下单弹窗 ---------- */
+  function openBuy(g) {
+    var m = UI.modal({
+      title: '确认订货',
+      sub: '下单后由合作社确认库存并安排出库',
+      size: 'lg',
+      body:
+        '<div style="display:flex;gap:16px;flex-wrap:wrap">' +
+          '<img src="' + BASE + g.image + '" alt="" style="width:180px;height:135px;object-fit:cover;border-radius:12px;flex:none">' +
+          '<div style="flex:1;min-width:220px">' +
+            '<div style="font-size:16px;font-weight:700">' + UI.esc(g.name) + '</div>' +
+            '<div class="p-meta mt-8">' + UI.esc(g.origin) + ' · ' + UI.esc(g.grade) + ' · ' + UI.esc(g.spec) + '</div>' +
+            '<div class="row mt-12" style="gap:18px">' +
+              '<div><div class="small muted">单价</div><div class="price" style="font-size:19px">' + UI.money(g.price) + '</div></div>' +
+              '<div><div class="small muted">可售库存</div><div class="strong">' + UI.money(g.stock) + ' ' + UI.esc(g.unit) + '</div></div>' +
+              '<div><div class="small muted">起订量</div><div class="strong">' + UI.money(g.minQty) + ' ' + UI.esc(g.unit) + '</div></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<hr style="border:0;border-top:1px solid var(--line);margin:16px 0">' +
+        '<div class="form-grid">' +
+          '<div class="field">' +
+            '<label class="field-label" for="buyQty">采购数量（' + UI.esc(g.unit) + '）<em>*</em></label>' +
+            '<input class="input" id="buyQty" inputmode="numeric" value="' + g.minQty + '">' +
+            '<span class="field-hint">起订 ' + UI.money(g.minQty) + ' ' + UI.esc(g.unit) + '，可售 ' + UI.money(g.stock) + '</span>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="field-label">预计金额</label>' +
+            '<div class="input" style="background:#fbfbf9;font-weight:700;color:var(--primary)" id="buyTotal">¥' + UI.money(g.minQty * g.price) + '</div>' +
+          '</div>' +
+          '<div class="field span-2">' +
+            '<label class="field-label" for="buyAddr">收货地址<em>*</em></label>' +
+            '<input class="input" id="buyAddr" value="' + UI.esc(me.region) + '">' +
+          '</div>' +
+          '<div class="field span-2">' +
+            '<label class="field-label" for="buyRemark">备注</label>' +
+            '<textarea class="textarea" id="buyRemark" placeholder="发货时间、包装、发票等要求（选填）"></textarea>' +
+          '</div>' +
+        '</div>' +
+        '<div id="buyErr" class="auth-alert mt-12" hidden></div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="submit">提交订单</button>'
+    });
+
+    var qtyEl = m.q('#buyQty');
+    var totalEl = m.q('#buyTotal');
+    var errEl = m.q('#buyErr');
+
+    function syncTotal() {
+      var q = Number(qtyEl.value) || 0;
+      totalEl.textContent = '¥' + UI.money(q * g.price);
+    }
+    qtyEl.addEventListener('input', syncTotal);
+
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+
+    m.q('[data-act="submit"]').addEventListener('click', function () {
+      errEl.hidden = true;
+      var qty = Number(qtyEl.value);
+      var addr = m.q('#buyAddr').value.trim();
+
+      if (!qty || qty <= 0) return fail('请填写采购数量');
+      if (qty < g.minQty) return fail('采购数量不能低于起订量 ' + g.minQty + ' ' + g.unit);
+      if (qty > g.stock) return fail('超出可售库存，当前仅有 ' + UI.money(g.stock) + ' ' + g.unit);
+      if (!addr) return fail('请填写收货地址');
+
+      var btn = m.q('[data-act="submit"]');
+      btn.disabled = true;
+      btn.textContent = '提交中…';
+
+      API.createOrder({
+        buyerId: me.id,
+        supplierId: g.supplierId,
+        items: [{ goodsId: g.id, qty: qty }],
+        address: addr,
+        remark: m.q('#buyRemark').value.trim()
+      }).then(function (res) {
+        m.close();
+        UI.toast('订单已提交，等待合作社确认', 'success');
+        window.setTimeout(function () {
+          window.location.href = 'order-detail.html?id=' + res.order.id;
+        }, 700);
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = '提交订单';
+        fail((err && err.message) || '下单失败');
+      });
+
+      function fail(msg) {
+        errEl.innerHTML = UI.icon('alert-triangle', 'i16') + '<span>' + UI.esc(msg) + '</span>';
+        errEl.hidden = false;
+      }
+    });
+  }
+
+  /* 卡片点击统一走弹窗（避免整页刷新） */
+  UI.qs('#goodsBox').addEventListener('click', function (e) {
+    var card = e.target.closest('.p-card');
+    if (!card) return;
+    e.preventDefault();
+    var name = card.querySelector('.p-name').textContent;
+    var target = all.filter(function (g) { return g.name === name; })[0];
+    if (target) openBuy(target);
+  });
+})();
+</script>
+</body>
+</html>

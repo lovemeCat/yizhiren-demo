@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>销售流向分析 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>销售流向分析</h1>
+          <p>从产地到销地的成交分布，用于判断渠道结构与外销依赖度</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="report.html">导出报表</a>
+        </div>
+      </div>
+
+      <div class="split mb-16">
+        <section class="card">
+          <div class="card-head"><h2>销地金额分布</h2><span class="card-head-sub">单位：元</span></div>
+          <div class="card-body" id="barBox"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>渠道结构</h2></div>
+          <div class="card-body" id="channelBox"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h2>流向明细</h2><span class="card-head-sub" id="flowSub"></span></div>
+        <div class="card-body card-body-tight" id="flowBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'regulator', active: 'regulator/flow.html', title: '销售流向分析' });
+  if (!me) return;
+
+  API.dashboard().then(function (d) {
+    var flow = d.flow.slice().sort(function (a, b) { return b.amount - a.amount; });
+
+    UI.qs('#barBox').innerHTML = UI.barChart(flow.slice(0, 6).map(function (f) {
+      return { label: f.to.split(' ').pop(), value: f.amount };
+    }), { money: true });
+
+    /* 买家角色结构 */
+    var roles = {};
+    flow.forEach(function (f) {
+      var r = ROLE_LABEL[f.buyerRole] || '其他';
+      roles[r] = (roles[r] || 0) + f.amount;
+    });
+    UI.qs('#channelBox').innerHTML = UI.progressList(Object.keys(roles).map(function (k) {
+      return { label: k, value: roles[k] };
+    }), { money: true });
+
+    UI.qs('#flowSub').textContent = flow.length + ' 条流向 · 合计 ¥' + UI.money(d.totalSales);
+    UI.qs('#flowBox').innerHTML = UI.table({
+      head: ['产地', '销地', '采购方', '角色', { text: '金额', align: 'right' }, { text: '占比', align: 'right' }],
+      rows: flow.map(function (f) {
+        return [
+          '<span class="soft">' + UI.esc(f.from) + '</span>',
+          '<strong>' + UI.esc(f.to) + '</strong>',
+          '<span class="small soft">' + UI.esc(f.buyerName || '-') + '</span>',
+          '<span class="tag">' + (ROLE_LABEL[f.buyerRole] || '-') + '</span>',
+          { cls: 'num price', html: UI.money(f.amount) },
+          { cls: 'num muted', html: Math.round(f.amount / (d.totalSales || 1) * 100) + '%' }
+        ];
+      })
+    });
+
+    /* 外销依赖度提示 */
+    var local = flow.filter(function (f) { return (f.to || '').indexOf('海口') >= 0 || (f.to || '').indexOf('三亚') >= 0; });
+    var localAmt = UI.sum(local, function (f) { return f.amount; });
+    var pct = Math.round(localAmt / (d.totalSales || 1) * 100);
+    UI.qs('.card-head-sub').textContent = '单位：元';
+    var tip = document.createElement('p');
+    tip.className = 'small muted mt-16';
+    tip.textContent = '岛内（海口 / 三亚）成交占比 ' + pct + '%，岛外占比 ' + (100 - pct) + '%，岛外渠道以深圳、广州方向为主。';
+    UI.qs('#flowBox').parentNode.appendChild(tip);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>售后工单 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>售后工单处理</h1>
+          <p id="pageSub">质量问题、数量差异需在 48 小时内响应，超时会自动催办到监管端</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="orders.html">订单列表</a>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="todo">待处理</button>
+        <button class="tab" data-key="processing">处理中</button>
+        <button class="tab" data-key="done">已解决</button>
+        <button class="tab" data-key="all">全部</button>
+      </div>
+
+      <section class="card">
+        <div class="card-body" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'supplier', active: 'supplier/tickets.html', title: '售后工单' });
+  if (!me) return;
+
+  var tickets = [], tab = 'todo';
+
+  var GROUPS = {
+    todo: function (t) { return ['open', 'overdue'].indexOf(t.status) >= 0; },
+    processing: function (t) { return t.status === 'processing'; },
+    done: function (t) { return ['resolved', 'rejected'].indexOf(t.status) >= 0; },
+    all: function () { return true; }
+  };
+
+  function render() {
+    var list = tickets.filter(GROUPS[tab]);
+    var open = tickets.filter(function (t) { return ['open', 'overdue'].indexOf(t.status) >= 0; }).length;
+    UI.qs('#pageSub').innerHTML = '共 ' + tickets.length + ' 个工单，待处理 <strong>' + open + '</strong> 个，处理中 ' +
+      tickets.filter(function (t) { return t.status === 'processing'; }).length + ' 个';
+
+    UI.qs('#listBox').innerHTML = list.length ? list.map(function (t) {
+      var tone = t.status === 'overdue' ? 'is-danger' : (t.status === 'open' ? 'is-warn' : '');
+      return '<article class="ticket">' +
+        '<div class="ticket-head">' +
+          '<div class="ticket-title">' + UI.esc(t.type) + ' · <span class="mono small">' + (t.orderNo || t.orderId) + '</span></div>' +
+          UI.statusBadge(TICKET_STATUS, t.status) +
+        '</div>' +
+        '<div class="ticket-body">' + UI.esc(t.desc) + '</div>' +
+        '<div class="ticket-meta">' +
+          '<span>' + UI.icon('user', 'i14') + ' ' + UI.esc(t.buyerName || '采购方') + '</span>' +
+          '<span>' + UI.icon('clock', 'i14') + ' 提交 ' + t.createdAt + '</span>' +
+          '<span class="' + (t.status === 'overdue' ? 'warn-text' : '') + '">' + UI.icon('alarm', 'i14') +
+            ' 时限 ' + t.deadline + '</span>' +
+          (t.resolution ? '<span>' + UI.icon('check', 'i14') + ' ' + UI.esc(t.resolution) + '</span>' : '') +
+        '</div>' +
+        (['resolved', 'rejected'].indexOf(t.status) < 0
+          ? '<div class="ticket-foot"><button class="btn btn-sm btn-primary" data-handle="' + t.id + '">处理工单</button></div>'
+          : '') +
+      '</article>';
+    }).join('') : UI.empty('这里没有工单', 'life-buoy');
+  }
+
+  function load() {
+    API.listTickets().then(function (list) {
+      /* 只显示未指派或指派给本合作社的工单 */
+      tickets = list.filter(function (t) { return !t.handler || t.handler === me.org; });
+      render();
+    });
+  }
+
+  UI.bindTabs(UI.qs('#tabs'), function (key) { tab = key; render(); });
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-handle]');
+    if (!b) return;
+    var t = tickets.filter(function (x) { return x.id === b.getAttribute('data-handle'); })[0];
+
+    var m = UI.modal({
+      title: '处理售后工单',
+      sub: t.type + ' · ' + (t.orderNo || ''),
+      size: 'lg',
+      body:
+        '<div class="quote mb-16">' + UI.esc(t.desc) + '<div class="quote-foot">' +
+          UI.esc(t.buyerName || '采购方') + ' · ' + t.createdAt + '</div></div>' +
+        '<div class="form-grid">' +
+          '<div class="field"><label class="field-label">处理方式</label><select class="select" id="actSel">' +
+            '<option value="processing">受理，与采购方沟通中</option>' +
+            '<option value="resolve">已解决（补发 / 退款 / 补偿）</option>' +
+            '<option value="reject">驳回（证据不足）</option>' +
+          '</select></div>' +
+          '<div class="field"><label class="field-label">处理时限</label>' +
+            '<input class="input" value="' + t.deadline + '" readonly></div>' +
+          '<div class="field span-2"><label class="field-label">处理说明<em>*</em></label>' +
+            '<textarea class="textarea" id="noteTxt" placeholder="如：核实为装箱挤压，补偿 8 斤同规格果"></textarea></div>' +
+        '</div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="ok">提交处理结果</button>'
+    });
+
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      var note = m.q('#noteTxt').value.trim();
+      if (!note) return UI.toast('请填写处理说明');
+      API.handleTicket(t.id, m.q('#actSel').value, note, me.org).then(function () {
+        m.close();
+        UI.toast('处理结果已提交，采购方会收到通知', 'success');
+        load();
+      }).catch(function () { UI.toast('提交失败', 'error'); });
+    });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

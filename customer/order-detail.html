@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单详情 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="breadcrumb">
+        <a href="index.html">工作台</a>
+        <svg class="icon"><use href="#i-chevron"></use></svg>
+        <a href="order-list.html">我的订单</a>
+        <svg class="icon"><use href="#i-chevron"></use></svg>
+        <span id="crumbNo">订单详情</span>
+      </div>
+
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1 id="orderNo">订单详情</h1>
+          <p id="pageSub">正在加载…</p>
+        </div>
+        <div class="page-head-actions" id="orderActions"></div>
+      </div>
+
+      <div class="split">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2>商品清单</h2><span class="card-head-sub" id="itemCount"></span></div>
+            <div class="card-body card-body-tight" id="itemsBox"></div>
+            <div class="card-foot">
+              <span class="muted" id="amountLabel"></span>
+              <span style="margin-left:auto" class="strong">合计 <span class="price" id="amountValue"></span></span>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>订单进度</h2></div>
+            <div class="card-body" id="flowBox"></div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2>订单信息</h2></div>
+            <div class="card-body" id="infoBox"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>物流节点</h2>
+              <div class="card-head-actions">
+                <a class="btn btn-text" href="logistics.html" id="logisticsLink">跟踪 →</a>
+              </div>
+            </div>
+            <div class="card-body" id="logisticsBox"></div>
+          </section>
+
+          <section class="card" id="traceCard" hidden>
+            <div class="card-head"><h2>溯源档案</h2></div>
+            <div class="card-body" id="traceBox"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'buyer', active: 'customer/order-list.html', title: '订单详情' });
+  if (!me) return;
+
+  var id = UI.param('id');
+  if (!id) {
+    UI.toast('缺少订单参数', 'error');
+    window.location.href = 'order-list.html';
+    return;
+  }
+
+  var order = null;
+
+  function load() {
+    API.getOrder(id).then(function (o) {
+      order = o;
+      paint();
+    }).catch(function (err) {
+      UI.toast('订单不存在或已删除', 'error');
+      window.setTimeout(function () { window.location.href = 'order-list.html'; }, 900);
+    });
+  }
+
+  function paint() {
+    var o = order;
+    document.title = o.no + ' · 益智仁';
+    UI.qs('#orderNo').textContent = o.no;
+    UI.qs('#crumbNo').textContent = o.no;
+    UI.qs('#pageSub').innerHTML =
+      UI.statusBadge(ORDER_STATUS, o.status) +
+      ' <span class="muted small">下单时间 ' + o.createdAt + '</span>';
+
+    /* 商品清单 */
+    UI.qs('#itemCount').textContent = '共 ' + o.items.length + ' 项';
+    UI.qs('#itemsBox').innerHTML = UI.table({
+      head: [{ text: '商品', width: '48%' }, { text: '单价', align: 'right' }, { text: '数量', align: 'right' }, { text: '小计', align: 'right' }],
+      rows: o.items.map(function (it) {
+        return [
+          '<div class="cell-media"><img src="' + BASE + (it.image || 'assets/images/orange.jpg') + '" alt="">' +
+            '<div><strong>' + UI.esc(it.name) + '</strong><span>' + UI.esc(it.spec || '') + '</span></div></div>',
+          { cls: 'num', html: '¥' + UI.money(it.price) },
+          { cls: 'num', html: UI.money(it.qty) + ' ' + UI.esc(it.unit) },
+          { cls: 'num price', html: UI.money(it.qty * it.price) }
+        ];
+      })
+    });
+    UI.qs('#amountLabel').textContent = o.paid ? '已付款（演示数据）' : '待付款';
+    UI.qs('#amountValue').textContent = '¥' + UI.money(o.amount);
+
+    /* 订单信息 */
+    UI.qs('#infoBox').innerHTML =
+      '<div class="kv">' +
+        '<div class="kv-item"><div class="kv-label">供货方</div><div class="kv-value">' + UI.esc(o.supplierName || '海南热带果蔬联合社') + '</div></div>' +
+        '<div class="kv-item"><div class="kv-label">采购方</div><div class="kv-value">' + UI.esc(o.buyerOrg || o.buyerName) + '</div></div>' +
+        '<div class="kv-item"><div class="kv-label">收货地址</div><div class="kv-value is-soft">' + UI.esc(o.address) + '</div></div>' +
+        '<div class="kv-item"><div class="kv-label">备注</div><div class="kv-value is-soft">' + UI.esc(o.remark || '无') + '</div></div>' +
+      '</div>' +
+      (o.status === 'rejected' && o.rejectReason
+        ? '<div class="auth-alert mt-16">' + UI.icon('alert-triangle', 'i16') +
+          '<span>合作社拒单原因：' + UI.esc(o.rejectReason) + '</span></div>' : '');
+
+    /* 状态流转 */
+    if (o.status === 'rejected' || o.status === 'cancelled') {
+      UI.qs('#flowBox').innerHTML =
+        '<div class="empty">' + UI.icon('alert-triangle', 'i24') +
+        '<h3>订单' + ORDER_STATUS[o.status].label + '</h3>' +
+        '<p>' + UI.esc(o.rejectReason || '订单已关闭') + '</p></div>';
+    } else {
+      var idx = ORDER_FLOW.indexOf(o.status);
+      var logs = o.logistics || [];
+      UI.qs('#flowBox').innerHTML = '<div class="timeline">' + ORDER_FLOW.map(function (s, i) {
+        var cls = i < idx ? ' is-done' : (i === idx ? ' is-current' : '');
+        var hit = logs.filter(function (l) { return l.node === ORDER_STATUS[s].label; })[0];
+        var desc;
+        if (i < idx) desc = hit ? hit.desc : '已完成';
+        else if (i === idx) desc = hit ? hit.desc : '订单当前处于此状态';
+        else desc = '等待中';
+        return '<div class="timeline-item' + cls + '">' +
+          '<div class="timeline-time">' + (hit ? hit.time : (i <= idx ? '' : '待发生')) + '</div>' +
+          '<div class="timeline-title">' + ORDER_STATUS[s].label + '</div>' +
+          '<div class="timeline-desc">' + UI.esc(desc) + '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    /* 物流 */
+    var logs2 = (o.logistics || []).slice().reverse();
+    UI.qs('#logisticsBox').innerHTML = logs2.length
+      ? '<div class="timeline">' + logs2.map(function (l, i) {
+          return '<div class="timeline-item ' + (i === 0 ? 'is-current' : 'is-done') + '">' +
+            '<div class="timeline-time">' + l.time + '</div>' +
+            '<div class="timeline-title">' + UI.esc(l.node) + '</div>' +
+            '<div class="timeline-desc">' + UI.esc(l.desc || '') + '</div></div>';
+        }).join('') + '</div>'
+      : UI.empty('还没有物流节点', 'truck');
+    UI.qs('#logisticsLink').href = 'logistics.html?id=' + o.id;
+
+    /* 关联溯源码 */
+    API.listTraces().then(function (list) {
+      var t = list.filter(function (x) { return x.orderId === o.id; })[0];
+      if (!t) return;
+      UI.qs('#traceCard').hidden = false;
+      UI.qs('#traceBox').innerHTML =
+        '<div class="row row-between" style="gap:10px">' +
+          '<div><div class="small muted">溯源码</div>' +
+          '<div class="mono strong" style="letter-spacing:1px">' + t.code + '</div></div>' +
+          '<a class="btn btn-secondary btn-sm" href="trace.html?code=' + t.code + '">查看档案</a>' +
+        '</div>' +
+        '<p class="small muted mt-8">批次 ' + UI.esc(t.batch) + ' · 已被查询 ' + t.scanCount + ' 次</div>';
+    });
+
+    /* 操作按钮 */
+    var acts = '<a class="btn btn-secondary" href="order-list.html">返回列表</a>';
+    if (o.status === 'pending_confirm') {
+      acts += '<button class="btn btn-secondary" data-act="cancel-order">取消订单</button>';
+    }
+    if (o.status === 'received') {
+      acts += '<button class="btn btn-primary" data-act="receive">确认收货</button>';
+    }
+    if (['received', 'completed'].indexOf(o.status) >= 0) {
+      acts += '<a class="btn btn-secondary" href="aftersale.html?order=' + o.id + '">申请售后</a>';
+    }
+    if (['shipped', 'in_transit'].indexOf(o.status) >= 0) {
+      acts += '<a class="btn btn-secondary" href="logistics.html?id=' + o.id + '">查看物流</a>';
+    }
+    UI.qs('#orderActions').innerHTML = acts;
+  }
+
+  UI.qs('#orderActions').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+
+    if (act === 'cancel-order') {
+      UI.confirm({ title: '取消订单', text: '取消后需要重新下单，确定取消吗？', okText: '取消订单', danger: true })
+        .then(function (ok) {
+          if (!ok) return;
+          API.updateOrderStatus(id, 'cancelled', '采购方主动取消').then(function () {
+            UI.toast('订单已取消', 'success');
+            load();
+          });
+        });
+    }
+    if (act === 'receive') {
+      UI.confirm({ title: '确认收货', text: '确认已收到货物？确认后订单完成。', okText: '确认收货' })
+        .then(function (ok) {
+          if (!ok) return;
+          API.updateOrderStatus(id, 'completed', '采购方确认收货').then(function () {
+            UI.toast('已确认收货', 'success');
+            load();
+          });
+        });
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

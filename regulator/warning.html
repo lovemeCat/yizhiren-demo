@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>异常预警 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>异常预警</h1>
+          <p>采购量骤降、扫码异常、库存临期、工单超时四类信号自动汇聚</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="trace-audit.html">去核查档案</a>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="all">全部</button>
+        <button class="tab" data-key="high">高风险</button>
+        <button class="tab" data-key="mid">中风险</button>
+        <button class="tab" data-key="handled">已处置</button>
+      </div>
+
+      <section class="card">
+        <div class="card-body" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'regulator', active: 'regulator/warning.html', title: '异常预警' });
+  if (!me) return;
+
+  var warnings = [], handled = {}, tab = 'all';
+
+  function stat(icon, value, label, tone) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon" style="' + (tone || '') + '">' +
+      UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  function render() {
+    var list = warnings.filter(function (w) {
+      if (tab === 'handled') return handled[w.id];
+      if (handled[w.id]) return false;
+      if (tab === 'all') return true;
+      return w.level === tab;
+    });
+
+    var active = warnings.filter(function (w) { return !handled[w.id]; });
+    UI.qs('#stats').innerHTML =
+      stat('alert-triangle', active.length, '未处置预警', 'background:var(--warn-soft);color:var(--warn)') +
+      stat('alert-octagon', active.filter(function (w) { return w.level === 'high'; }).length, '高风险',
+        'background:var(--danger-soft);color:var(--danger)') +
+      stat('alert-circle', active.filter(function (w) { return w.level === 'mid'; }).length, '中风险') +
+      stat('check', Object.keys(handled).length, '已处置');
+
+    UI.qs('#listBox').innerHTML = list.length ? list.map(function (w) {
+      var tone = w.level === 'high' ? 'is-danger' : (w.level === 'mid' ? 'is-warn' : '');
+      var tag = w.level === 'high' ? '<span class="badge badge-danger">高</span>' :
+                w.level === 'mid' ? '<span class="badge badge-warn">中</span>' :
+                '<span class="badge badge-muted">低</span>';
+      return '<div class="todo">' +
+        '<span class="todo-ic ' + tone + '">' + UI.icon('alert-triangle', 'i18') + '</span>' +
+        '<span class="todo-main"><strong>' + UI.esc(w.title) + ' ' + tag + '</strong>' +
+          '<span>' + UI.esc(w.desc) + ' · ' + w.time.slice(5, 16) + '</span></span>' +
+        '<span class="todo-right">' + (handled[w.id]
+          ? '<span class="badge badge-success">已处置</span>'
+          : '<button class="btn btn-sm btn-secondary" data-handle="' + w.id + '">处置</button>') +
+        '</span>' +
+      '</div>';
+    }).join('') : UI.empty('没有需要处置的预警', 'check');
+  }
+
+  UI.bindTabs(UI.qs('#tabs'), function (k) { tab = k; render(); });
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-handle]');
+    if (!b) return;
+    var id = b.getAttribute('data-handle');
+    var w = warnings.filter(function (x) { return x.id === id; })[0];
+    var m = UI.modal({
+      title: '处置预警',
+      sub: w.title,
+      size: 'sm',
+      body: '<div class="quote mb-16">' + UI.esc(w.desc) + '</div>' +
+        '<div class="field"><label class="field-label">处置方式</label><select class="select" id="waySel">' +
+        '<option>已核实，属正常波动</option><option>已通知主体整改</option>' +
+        '<option>转溯源档案核查</option><option>列入重点监测名单</option></select></div>' +
+        '<div class="field mt-16"><label class="field-label">处置说明</label>' +
+        '<textarea class="textarea" id="wayTxt" placeholder="记录处置过程与结论"></textarea></div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="ok">确认处置</button>'
+    });
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      handled[id] = { way: m.q('#waySel').value, note: m.q('#wayTxt').value.trim() };
+      m.close();
+      UI.toast('预警已标记处置', 'success');
+      render();
+    });
+  });
+
+  API.dashboard().then(function (d) {
+    warnings = (d.warnings || []).map(function (w, i) {
+      return Object.assign({ id: 'w' + (i + 1) }, w);
+    });
+    render();
+  });
+})();
+</script>
+</body>
+</html>

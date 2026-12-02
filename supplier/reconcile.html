@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对账统计 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>对账与订单统计</h1>
+          <p>按商品与采购方核对成交金额，导出后可交给财务结算</p>
+        </div>
+        <div class="page-head-actions">
+          <select class="select" id="statusSel">
+            <option value="settle">可结算（已签收 / 已完成）</option>
+            <option value="all">全部有效订单</option>
+          </select>
+          <button class="btn btn-primary" id="exportBtn">导出对账单</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <div class="split mb-16">
+        <section class="card">
+          <div class="card-head"><h2>按商品汇总</h2><span class="card-head-sub">结算周期内</span></div>
+          <div class="card-body card-body-tight" id="goodsBox"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>按采购方汇总</h2><span class="card-head-sub">对账联系人</span></div>
+          <div class="card-body card-body-tight" id="buyerBox"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h2>订单明细</h2><span class="card-head-sub" id="detailSub"></span></div>
+        <div class="card-body card-body-tight" id="detailBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'supplier', active: 'supplier/reconcile.html', title: '对账统计' });
+  if (!me) return;
+
+  var all = [], mode = 'settle';
+
+  function list() {
+    return mode === 'settle'
+      ? all.filter(function (o) { return ['received', 'completed'].indexOf(o.status) >= 0; })
+      : all.filter(function (o) { return ['rejected', 'cancelled'].indexOf(o.status) < 0; });
+  }
+
+  function stat(icon, value, label) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon">' + UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  function render() {
+    var orders = list();
+    var total = UI.sum(orders, function (o) { return o.amount; });
+
+    UI.qs('#stats').innerHTML =
+      stat('clipboard-list', orders.length, '订单笔数') +
+      stat('coins', '¥' + UI.money(total), '对账金额') +
+      stat('users', new Set(orders.map(function (o) { return o.buyerId; })).size, '采购方数量') +
+      stat('scale', '¥' + UI.money(Math.round(total / orders.length || 0)), '客单价');
+
+    /* 按商品 */
+    var byGoods = {};
+    orders.forEach(function (o) {
+      (o.items || []).forEach(function (it) {
+        var k = it.name + '|' + it.unit;
+        if (!byGoods[k]) byGoods[k] = { name: it.name, unit: it.unit, qty: 0, amount: 0 };
+        byGoods[k].qty += it.qty;
+        byGoods[k].amount += (it.price || 0) * it.qty;
+      });
+    });
+    var goodsList = Object.keys(byGoods).map(function (k) { return byGoods[k]; })
+      .sort(function (a, b) { return b.amount - a.amount; });
+
+    UI.qs('#goodsBox').innerHTML = goodsList.length ? UI.table({
+      head: ['商品', { text: '数量', align: 'right' }, { text: '金额', align: 'right' }, { text: '占比', align: 'right' }],
+      rows: goodsList.map(function (g) {
+        return [
+          '<strong>' + UI.esc(g.name) + '</strong>',
+          { cls: 'num muted', html: UI.money(g.qty) + ' ' + UI.esc(g.unit) },
+          { cls: 'num price', html: UI.money(g.amount) },
+          { cls: 'num muted', html: (Math.round(g.amount / (total || 1) * 100)) + '%' }
+        ];
+      }),
+      foot: '<tr class="table-foot"><td>合计</td><td class="num">—</td><td class="num price">' +
+        UI.money(UI.sum(goodsList, function (g) { return g.amount; })) + '</td><td class="num">100%</td></tr>'
+    }) : UI.empty('该周期没有可对账订单', 'coins');
+
+    /* 按采购方 */
+    var byBuyer = {};
+    orders.forEach(function (o) {
+      if (!byBuyer[o.buyerId]) byBuyer[o.buyerId] = { name: o.buyerOrg || o.buyerName, count: 0, amount: 0, address: o.address };
+      byBuyer[o.buyerId].count++;
+      byBuyer[o.buyerId].amount += o.amount;
+    });
+    var buyerList = Object.keys(byBuyer).map(function (k) { return byBuyer[k]; })
+      .sort(function (a, b) { return b.amount - a.amount; });
+
+    UI.qs('#buyerBox').innerHTML = buyerList.length ? UI.table({
+      head: ['采购方', { text: '订单', align: 'right' }, { text: '金额', align: 'right' }],
+      rows: buyerList.map(function (b) {
+        return ['<strong>' + UI.esc(b.name) + '</strong><br><span class="small muted">' + UI.esc(b.address || '') + '</span>',
+          { cls: 'num muted', html: b.count + ' 笔' },
+          { cls: 'num price', html: UI.money(b.amount) }];
+      })
+    }) : UI.empty('暂无采购方数据', 'users');
+
+    UI.qs('#detailSub').textContent = orders.length + ' 笔 · ¥' + UI.money(total);
+    UI.qs('#detailBox').innerHTML = orders.length ? UI.table({
+      head: ['订单号', '采购方', '商品', { text: '金额', align: 'right' }, '状态', '签收时间'],
+      rows: orders.map(function (o) {
+        var recv = (o.logistics || []).filter(function (l) { return l.node === '已签收'; })[0];
+        return [
+          '<span class="mono">' + o.no + '</span>',
+          '<span class="soft small">' + UI.esc(o.buyerOrg || o.buyerName) + '</span>',
+          '<span class="small truncate" style="display:inline-block;max-width:200px">' + UI.esc(o.items[0].name) + '</span>',
+          { cls: 'num price', html: UI.money(o.amount) },
+          UI.statusBadge(ORDER_STATUS, o.status),
+          '<span class="muted small">' + (recv ? recv.time : '—') + '</span>'
+        ];
+      })
+    }) : UI.empty('暂无订单', 'clipboard-list');
+  }
+
+  /* 导出对账单 CSV */
+  UI.qs('#exportBtn').addEventListener('click', function () {
+    var orders = list();
+    var rows = [['订单号', '采购方', '商品', '数量', '单位', '单价', '金额', '状态', '下单时间']];
+    orders.forEach(function (o) {
+      (o.items || []).forEach(function (it) {
+        rows.push([o.no, o.buyerOrg || o.buyerName, it.name, it.qty, it.unit, it.price, (it.price || 0) * it.qty,
+          ORDER_STATUS[o.status].label, o.createdAt]);
+      });
+    });
+    rows.push(['合计', '', '', '', '', '', UI.sum(orders, function (o) { return o.amount; }), '', '']);
+
+    var csv = rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+
+    var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '对账单_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    UI.toast('对账单已导出', 'success');
+  });
+
+  UI.qs('#statusSel').addEventListener('change', function (e) { mode = e.target.value; render(); });
+
+  API.listOrders({ supplierId: me.id }).then(function (listOrders) {
+    all = listOrders;
+    render();
+  });
+})();
+</script>
+</body>
+</html>

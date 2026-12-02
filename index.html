@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>益智仁 · 农产品供应链协同平台</title>
+<link rel="icon" href="assets/icons/favicon.svg">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/portal.css">
+</head>
+<body class="portal">
+
+<!-- 导航 -->
+<header class="pnav">
+  <div class="pnav-in">
+    <a class="pnav-brand" href="index.html">
+      <span class="pnav-brand-mark"><svg class="icon i18" aria-hidden="true"><use href="#i-leaf"></use></svg></span>
+      <span><strong>益智仁</strong><span>农产品供应链协同平台</span></span>
+    </a>
+    <nav class="pnav-links">
+      <a href="#roles">角色与权限</a>
+      <a href="#flow">业务闭环</a>
+      <a href="#trace">一码溯源</a>
+    </nav>
+    <div class="pnav-right">
+      <a class="btn btn-ghost btn-sm" href="login.html">登录</a>
+      <a class="btn btn-primary btn-sm" href="login.html">进入系统</a>
+    </div>
+  </div>
+</header>
+
+<!-- 头图 -->
+<section class="phero">
+  <div class="phero-in">
+    <div>
+      <span class="phero-tag">
+        <svg class="icon i16" aria-hidden="true"><use href="#i-badge"></use></svg>
+        面向产地直供的产销协同平台
+      </span>
+      <h1>让每一颗果子<br>都带着<em>完整的档案</em>上市</h1>
+      <p class="phero-lead">
+        益智仁连接农户、合作社、采购商与产业监管部门：供货发布、订单交易、出库包装、物流跟踪、生产档案、一码溯源，全流程数据留痕，可查可核可追责。
+      </p>
+      <div class="phero-actions">
+        <a class="btn btn-lg btn-white" style="background:#fff;color:var(--primary)" href="login.html">用演示账号体验</a>
+        <a class="btn btn-lg btn-glass" href="#roles">查看角色权限</a>
+      </div>
+      <p class="phero-note">演示版为纯前端实现，数据保存在本机浏览器，无需安装、无需联网</p>
+    </div>
+
+    <div class="sample-card" id="trace">
+      <div class="sample-head">
+        <svg class="icon i16" aria-hidden="true"><use href="#i-qr-code"></use></svg>
+        溯源档案示例
+        <span class="badge badge-success" style="margin-left:auto">编码有效</span>
+      </div>
+      <div class="sample-row">
+        <img src="assets/images/orange.jpg" alt="澄迈福橙">
+        <div>
+          <div class="sample-name">澄迈福橙·特级果</div>
+          <div class="sample-meta">海南 澄迈 福山镇 · 特级 · 75-80mm</div>
+          <div class="sample-code">溯源码 <span>OG26A1101001</span></div>
+        </div>
+      </div>
+      <div class="sample-steps">
+        <div class="sample-step"><span class="dot dot-success"></span>03-12 春季施肥 · 福山镇 1 号果园</div>
+        <div class="sample-step"><span class="dot dot-success"></span>10-28 采收前检测 · 糖度 13.2°Bx 合格</div>
+        <div class="sample-step"><span class="dot dot-success"></span>11-01 采摘分级 · 特级 62% / 8000 斤</div>
+        <div class="sample-step"><span class="dot dot-success"></span>11-12 装箱出库 · 绑定订单 OG20261112001</div>
+      </div>
+      <a class="role-link" href="customer/trace.html?code=OG26A1101001">查看完整档案 →</a>
+    </div>
+  </div>
+</section>
+
+<!-- 数据带 -->
+<section class="pstats">
+  <div class="pstats-in" id="statBand"></div>
+</section>
+
+<!-- 角色 -->
+<section class="psec" id="roles">
+  <div class="psec-head">
+    <h2>四类角色，各管一段</h2>
+    <p>平台按主体类型分配权限：采购方下单看进度、供应方接单管库存、监管方审核看数据、平台方管账号与日志。</p>
+  </div>
+  <div class="roles">
+    <article class="role-card">
+      <span class="role-ic"><svg class="icon i20" aria-hidden="true"><use href="#i-bag"></use></svg></span>
+      <h3>采购方</h3>
+      <p>个人买家、小规模商家、大规模经销商、公司团购客户。</p>
+      <ul>
+        <li>浏览货源并下单</li>
+        <li>跟踪物流节点</li>
+        <li>扫码查询溯源</li>
+        <li>上报质量问题</li>
+      </ul>
+      <a class="role-link" href="login.html">用 buyer1 登录 →</a>
+    </article>
+
+    <article class="role-card">
+      <span class="role-ic"><svg class="icon i20" aria-hidden="true"><use href="#i-sprout"></use></svg></span>
+      <h3>供应方</h3>
+      <p>农户负责生产档案，合作社统一发布货源、接单、出库。</p>
+      <ul>
+        <li>发布供货信息</li>
+        <li>维护库存台账</li>
+        <li>订单确认与出库</li>
+        <li>生成并绑定溯源码</li>
+      </ul>
+      <a class="role-link" href="login.html">用 coop1 登录 →</a>
+    </article>
+
+    <article class="role-card">
+      <span class="role-ic"><svg class="icon i20" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+      <h3>产业监管</h3>
+      <p>审核入驻资质、核查溯源档案、监控工单与产销异常。</p>
+      <ul>
+        <li>入驻资质审核</li>
+        <li>产销看板与流向</li>
+        <li>监管报表导出</li>
+        <li>异常预警处置</li>
+      </ul>
+      <a class="role-link" href="login.html">用 gov1 登录 →</a>
+    </article>
+
+    <article class="role-card">
+      <span class="role-ic"><svg class="icon i20" aria-hidden="true"><use href="#i-settings"></use></svg></span>
+      <h3>平台管理</h3>
+      <p>维护账号与基础数据，查看系统关键操作日志。</p>
+      <ul>
+        <li>账号启用与停用</li>
+        <li>角色与基础数据</li>
+        <li>操作日志审计</li>
+        <li>安全回溯</li>
+      </ul>
+      <a class="role-link" href="login.html">用 admin1 登录 →</a>
+    </article>
+  </div>
+</section>
+
+<!-- 流程 -->
+<section class="psec" id="flow" style="padding-top:0">
+  <div class="psec-head">
+    <h2>一条数据链路，六个环节</h2>
+    <p>每一环产生的数据都写进同一份档案，最后汇成溯源码与监管看板。</p>
+  </div>
+  <div class="flow">
+    <div class="flow-step"><span class="flow-step-n">1</span><h4>生产建档</h4><p>果园地块、农事操作、采摘分级逐条记录</p></div>
+    <div class="flow-step"><span class="flow-step-n">2</span><h4>发布货源</h4><p>合作社统一发布 SKU，维护库存台账</p></div>
+    <div class="flow-step"><span class="flow-step-n">3</span><h4>下单交易</h4><p>采购方订货，合作社确认、拒单或改价</p></div>
+    <div class="flow-step"><span class="flow-step-n">4</span><h4>出库包装</h4><p>装箱批次绑定，录入发货与运输节点</p></div>
+    <div class="flow-step"><span class="flow-step-n">5</span><h4>一码溯源</h4><p>扫码查看全链路档案，支持防伪上报</p></div>
+    <div class="flow-step"><span class="flow-step-n">6</span><h4>监管统计</h4><p>产销看板、流向分析、异常预警与报表</p></div>
+  </div>
+</section>
+
+<!-- 行动区 -->
+<section class="pcta">
+  <div>
+    <h2>准备答辩演示？三个账号就能跑通全流程</h2>
+    <p>buyer1 下单 → coop1 接单出库 → gov1 在监管看板看到这笔交易</p>
+  </div>
+  <div class="pcta-actions">
+    <a class="btn btn-white" href="login.html">进入登录页</a>
+    <a class="btn btn-glass" href="login.html">查看演示账号</a>
+  </div>
+</section>
+
+<footer class="pfoot">
+  <div class="pfoot-in">
+    <strong>益智仁</strong>
+    <span>农产品供应链协同平台 · 计算机设计大赛参赛作品</span>
+    <span style="margin-left:auto">前端演示版 · 纯 HTML / CSS / JS · 零第三方依赖</span>
+  </div>
+</footer>
+
+<script src="js/sprite.js"></script>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  UI.mountSprite();
+
+  API.dashboard().then(function (d) {
+    UI.qs('#statBand').innerHTML =
+      '<div class="pstat"><b>' + d.goodsCount + '</b><span>在售货源</span></div>' +
+      '<div class="pstat"><b>' + d.orderCount + '</b><span>累计订单</span></div>' +
+      '<div class="pstat"><b>' + UI.money(Math.round(d.totalSales / 10000)) + ' 万</b><span>交易金额（元）</span></div>' +
+      '<div class="pstat"><b>' + d.stockTotal.toLocaleString('zh-CN') + '</b><span>在库数量</span></div>';
+  }).catch(function () {
+    UI.qs('#statBand').innerHTML = '<div class="pstat"><span>数据加载失败</span></div>';
+  });
+})();
+</script>
+</body>
+</html>

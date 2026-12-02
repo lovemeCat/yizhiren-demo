@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>团购批量订货 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>团购批量订货</h1>
+          <p>适合工会福利、企业采购、经销商配货：一次提交多笔订单，合作社分别确认</p>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="manual">手工录入</button>
+        <button class="tab" data-key="paste">粘贴表格</button>
+      </div>
+
+      <!-- 手工录入 -->
+      <div id="paneManual">
+        <section class="card mb-16">
+          <div class="card-head">
+            <h2>订货明细</h2>
+            <span class="card-head-sub" id="rowTip"></span>
+            <div class="card-head-actions">
+              <button class="btn btn-secondary btn-sm" id="addRowBtn">+ 加一行</button>
+            </div>
+          </div>
+          <div class="card-body card-body-tight" id="rowsBox"></div>
+          <div class="card-foot">
+            <span class="muted small">每行生成一笔独立订单，合作社可分别接单</span>
+            <span style="margin-left:auto" class="strong">预计合计 <span class="price" id="totalTip">0</span></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>统一收货信息</h2></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label class="field-label" for="batchAddr">收货地址<em>*</em></label>
+                <input class="input" id="batchAddr" value="">
+              </div>
+              <div class="field span-2">
+                <label class="field-label" for="batchRemark">统一备注</label>
+                <input class="input" id="batchRemark" placeholder="如：11 月底前到货，需开专票">
+              </div>
+            </div>
+            <div class="row mt-16">
+              <button class="btn btn-primary" id="submitManual">提交批量订单</button>
+              <span class="small muted">提交后可在「我的订单」逐笔查看状态</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 粘贴表格 -->
+      <div id="panePaste" hidden>
+        <section class="card">
+          <div class="card-head">
+            <h2>从 Excel 粘贴</h2>
+            <span class="card-head-sub">每行三列：品名、数量、收货地址（Tab 或逗号分隔）</span>
+          </div>
+          <div class="card-body">
+            <textarea class="textarea" id="pasteArea" style="min-height:180px;font-family:ui-monospace,Menlo,monospace"
+              placeholder="澄迈福橙·特级果	200	海南省 海口市 琼山区 南北水果市场&#10;五指山野生蜂蜜	60	海南省 海口市 琼山区 南北水果市场"></textarea>
+            <div class="row mt-12">
+              <button class="btn btn-primary" id="submitPaste">解析并提交</button>
+              <button class="btn btn-ghost" id="fillSample">填入示例数据</button>
+            </div>
+            <div id="pasteMsg" class="mt-12"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'buyer', active: 'customer/group-order.html', title: '团购批量订货' });
+  if (!me) return;
+
+  var goods = [];
+  var rows = [{ goodsId: '', qty: '', remark: '' }];
+
+  UI.qs('#batchAddr').value = me.region || '';
+
+  function renderRows() {
+    UI.qs('#rowTip').textContent = rows.length + ' 行';
+    var opts = function (sel) {
+      return '<option value="">选择商品</option>' + goods.map(function (g) {
+        return '<option value="' + g.id + '"' + (g.id === sel ? ' selected' : '') + '>' +
+          UI.esc(g.name) + ' · ¥' + UI.money(g.price) + '/' + UI.esc(g.unit) + '</option>';
+      }).join('');
+    };
+
+    UI.qs('#rowsBox').innerHTML = UI.table({
+      head: ['商品', '数量', '备注', { text: '', align: 'right' }],
+      rows: rows.map(function (r, i) {
+        return [
+          '<select class="select" data-row="' + i + '" data-field="goodsId">' + opts(r.goodsId) + '</select>',
+          '<input class="input" data-row="' + i + '" data-field="qty" inputmode="numeric" value="' +
+            UI.esc(r.qty) + '" placeholder="数量">',
+          '<input class="input" data-row="' + i + '" data-field="remark" value="' + UI.esc(r.remark) +
+            '" placeholder="选填">',
+          { cls: 'cell-actions', html: '<button class="btn btn-text" data-del="' + i + '">删除</button>' }
+        ];
+      })
+    });
+    syncTotal();
+  }
+
+  function syncTotal() {
+    var total = rows.reduce(function (s, r) {
+      var g = goods.filter(function (x) { return x.id === r.goodsId; })[0];
+      return s + (g && Number(r.qty) ? g.price * Number(r.qty) : 0);
+    }, 0);
+    UI.qs('#totalTip').textContent = UI.money(total);
+  }
+
+  UI.qs('#rowsBox').addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.getAttribute('data-row')) return;
+    rows[Number(t.getAttribute('data-row'))][t.getAttribute('data-field')] = t.value;
+    syncTotal();
+  });
+  UI.qs('#rowsBox').addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.getAttribute('data-row')) return;
+    rows[Number(t.getAttribute('data-row'))][t.getAttribute('data-field')] = t.value;
+    syncTotal();
+  });
+  UI.qs('#rowsBox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    rows.splice(Number(b.getAttribute('data-del')), 1);
+    if (!rows.length) rows.push({ goodsId: '', qty: '', remark: '' });
+    renderRows();
+  });
+  UI.qs('#addRowBtn').addEventListener('click', function () {
+    rows.push({ goodsId: '', qty: '', remark: '' });
+    renderRows();
+  });
+
+  function submit(rowsPayload) {
+    var addr = UI.qs('#batchAddr').value.trim() || me.region;
+    if (!rowsPayload.length) return UI.toast('请至少填写一行有效明细');
+    API.batchOrder(rowsPayload, me.id, addr).then(function (res) {
+      UI.toast('已生成 ' + res.count + ' 笔订单，等待合作社确认', 'success');
+      window.setTimeout(function () { window.location.href = 'order-list.html'; }, 900);
+    }).catch(function (err) {
+      UI.toast((err && err.message) || '提交失败', 'error');
+    });
+  }
+
+  UI.qs('#submitManual').addEventListener('click', function () {
+    var valid = rows.filter(function (r) { return r.goodsId && Number(r.qty) > 0; }).map(function (r) {
+      return { goodsId: r.goodsId, qty: Number(r.qty), remark: r.remark };
+    });
+    if (rows.some(function (r) { return r.goodsId && !Number(r.qty); })) {
+      return UI.toast('有商品没填数量');
+    }
+    submit(valid);
+  });
+
+  UI.qs('#tabs').addEventListener('click', function (e) {
+    var tab = e.target.closest('.tab');
+    if (!tab) return;
+    UI.qsa('.tab').forEach(function (t) { t.classList.remove('is-active'); });
+    tab.classList.add('is-active');
+    var key = tab.getAttribute('data-key');
+    UI.qs('#paneManual').hidden = key !== 'manual';
+    UI.qs('#panePaste').hidden = key !== 'paste';
+  });
+
+  UI.qs('#fillSample').addEventListener('click', function () {
+    UI.qs('#pasteArea').value =
+      '澄迈福橙·特级果\t200\t海南省 海口市 美兰区 海航物业 职工之家\n' +
+      '五指山野生蜂蜜\t60\t海南省 海口市 美兰区 海航物业 职工之家\n' +
+      '白沙绿茶·明前特级\t40\t海南省 海口市 美兰区 海航物业 职工之家';
+  });
+
+  UI.qs('#submitPaste').addEventListener('click', function () {
+    var text = UI.qs('#pasteArea').value.trim();
+    if (!text) return UI.toast('请先粘贴数据');
+    var parsed = [];
+    var bad = [];
+    text.split(/\n+/).forEach(function (line, i) {
+      var cols = line.split(/\t|,|，/).map(function (s) { return s.trim(); });
+      if (cols.length < 2) { bad.push(i + 1); return; }
+      var name = cols[0], qty = Number(cols[1]);
+      var g = goods.filter(function (x) { return x.name === name || x.name.indexOf(name) >= 0; })[0];
+      if (!g || !qty) { bad.push(i + 1); return; }
+      parsed.push({ goodsId: g.id, qty: qty, address: cols[2] || '', remark: 'Excel 导入' });
+    });
+    UI.qs('#pasteMsg').innerHTML = '<div class="small ' + (bad.length ? 'muted' : '') + '">' +
+      '解析成功 ' + parsed.length + ' 行' + (bad.length ? '，第 ' + bad.join('、') + ' 行无法识别' : '') + '</div>';
+    if (!parsed.length) return;
+    submit(parsed);
+  });
+
+  API.listGoods({ status: 'on' }).then(function (list) {
+    goods = list;
+    renderRows();
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>库存台账 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>库存台账</h1>
+          <p>按批次记账，临期批次自动预警；批次号与溯源码一一对应</p>
+        </div>
+        <div class="page-head-actions">
+          <select class="select" id="goodsSel"><option value="">全部商品</option></select>
+          <select class="select" id="statusSel">
+            <option value="">全部状态</option>
+            <option value="warning">临期预警</option>
+            <option value="normal">正常</option>
+          </select>
+          <button class="btn btn-primary" id="inBtn">新增入库</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <section class="card">
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'supplier', active: 'supplier/inventory.html', title: '库存台账' });
+  if (!me) return;
+
+  var inv = [];
+  var goods = [];
+  var filter = { goodsId: '', status: '' };
+
+  function render() {
+    var list = inv.filter(function (i) {
+      if (filter.goodsId && i.goodsId !== filter.goodsId) return false;
+      if (filter.status && i.status !== filter.status) return false;
+      return true;
+    });
+
+    var warn = inv.filter(function (i) { return i.status === 'warning'; });
+    UI.qs('#stats').innerHTML =
+      card('warehouse', UI.money(UI.sum(inv, function (i) { return i.qty; })), '在库总量（件）') +
+      card('layers', inv.length, '批次数') +
+      card('alert-triangle', warn.length, '临期批次') +
+      card('map-pin', new Set(inv.map(function (i) { return i.warehouse; })).size, '仓库数量');
+
+    UI.qs('#listBox').innerHTML = list.length ? UI.table({
+      head: ['商品', '批次号', '仓库', { text: '数量', align: 'right' }, '入库日期', '到期日期', '状态'],
+      rows: list.map(function (i) {
+        return [
+          '<strong>' + UI.esc(i.goodsName) + '</strong>',
+          '<span class="mono small">' + i.batch + '</span>',
+          '<span class="soft small">' + UI.esc(i.warehouse) + '</span>',
+          { cls: 'num', html: UI.money(i.qty) + ' <span class="unit">' + UI.esc(i.unit) + '</span>' },
+          '<span class="muted small">' + i.inAt + '</span>',
+          '<span class="small ' + (i.status === 'warning' ? 'warn-text' : 'muted') + '">' + (i.expireAt || '—') + '</span>',
+          i.status === 'warning' ? '<span class="badge badge-warn">临期</span>' : '<span class="badge badge-success">正常</span>'
+        ];
+      })
+    }) : UI.empty(goods.length ? '还没有批次记录，点右上角「新增入库」记一笔' : '你名下还没有货源，先去「货源管理」发布农产品', 'warehouse');
+  }
+
+  function card(icon, value, label) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon">' + UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  function load() {
+    Promise.all([API.listInventory(), API.listGoods({ supplierId: me.id })]).then(function (res) {
+      goods = res[1];
+      var ownIds = goods.map(function (g) { return g.id; });
+      /* 台账只看自己名下的商品批次，避免农户看到合作社的库存 */
+      inv = res[0].filter(function (i) { return ownIds.indexOf(i.goodsId) >= 0; });
+      UI.qs('#goodsSel').innerHTML = '<option value="">全部商品</option>' +
+        goods.map(function (g) { return '<option value="' + g.id + '">' + UI.esc(g.name) + '</option>'; }).join('');
+      render();
+    });
+  }
+
+  UI.qs('#goodsSel').addEventListener('change', function (e) { filter.goodsId = e.target.value; render(); });
+  UI.qs('#statusSel').addEventListener('change', function (e) { filter.status = e.target.value; render(); });
+
+  UI.qs('#inBtn').addEventListener('click', function () {
+    if (!goods.length) {
+      var e = UI.modal({
+        title: '还没有可入库的商品',
+        sub: '入库前需要先发布一条货源，入库数量会累加到这条商品的在售库存',
+        size: 'sm',
+        body: '<p class="muted">你名下还没有货源。先去「货源管理」发布农产品（名称、品类、价格、计价单位），发布完再回来入库，批次号会自动生成并与溯源码对应。</p>',
+        foot: '<button class="btn btn-secondary" data-act="cancel">知道了</button>' +
+              '<button class="btn btn-primary" data-act="go">去发布货源</button>'
+      });
+      e.q('[data-act="cancel"]').addEventListener('click', e.close);
+      e.q('[data-act="go"]').addEventListener('click', function () { window.location.href = 'goods.html'; });
+      return;
+    }
+
+    var defWh = inv.length ? inv[0].warehouse : '澄迈福山一号仓';
+    var m = UI.modal({
+      title: '新增入库',
+      sub: '入库会同步增加该商品的在售库存',
+      body: '<div class="form-grid">' +
+        '<div class="field span-2"><label class="field-label">选择商品<em>*</em></label><select class="select" id="inGoods">' +
+          goods.map(function (g) { return '<option value="' + g.id + '">' + UI.esc(g.name) + ' · ¥' + g.price + '/' + g.unit + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="field"><label class="field-label">入库数量<em>*</em></label>' +
+          '<input class="input" id="inQty" inputmode="numeric" placeholder="如：2000"></div>' +
+        '<div class="field"><label class="field-label">仓库</label>' +
+          '<input class="input" id="inWh" value="' + UI.esc(defWh) + '"></div>' +
+        '</div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="ok">确认入库</button>'
+    });
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      var q = Number(m.q('#inQty').value);
+      if (!(q > 0)) return UI.toast('请输入入库数量');
+      var wh = m.q('#inWh').value.trim() || '澄迈福山一号仓';
+      var exp = new Date(Date.now() + 60 * 864e5);
+      var expStr = exp.getFullYear() + '-' + String(exp.getMonth() + 1).padStart(2, '0') + '-' + String(exp.getDate()).padStart(2, '0');
+      API.adjustStock(m.q('#inGoods').value, q, { warehouse: wh, expireAt: expStr }).then(function () {
+        m.close(); UI.toast('入库成功，台账已更新', 'success'); load();
+      }).catch(function () { UI.toast('入库失败', 'error'); });
+    });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

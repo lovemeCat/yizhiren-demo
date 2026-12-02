@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>货源发布 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>供货信息发布</h1>
+          <p>发布后采购方即可在货源市场看到；价格与库存可随时调整</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="inventory.html">库存台账</a>
+          <button class="btn btn-primary" id="newBtn">发布新货源</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <section class="card">
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'supplier', active: 'supplier/goods.html', title: '货源发布' });
+  if (!me) return;
+
+  var goods = [];
+  var IMAGES = [
+    { v: 'assets/images/orange.jpg', t: '福橙' },
+    { v: 'assets/images/product-orange.jpg', t: '橙果特写' },
+    { v: 'assets/images/tea.jpg', t: '茶叶' },
+    { v: 'assets/images/product-tea.jpg', t: '茶罐' },
+    { v: 'assets/images/honey.jpg', t: '蜂蜜' },
+    { v: 'assets/images/mango.jpg', t: '芒果' },
+    { v: 'assets/images/rice.jpg', t: '大米' },
+    { v: 'assets/images/grains.jpg', t: '杂粮' }
+  ];
+
+  function render() {
+    var on = goods.filter(function (g) { return g.status === 'on'; });
+    UI.qs('#stats').innerHTML =
+      card('package', on.length, '在售货源') +
+      card('eye-off', goods.length - on.length, '已下架') +
+      card('coins', '¥' + UI.money(UI.sum(on, function (g) { return g.price * g.stock; })), '在售货值') +
+      card('shopping-bag', UI.money(UI.sum(goods, function (g) { return g.sales; })), '累计销量');
+
+    UI.qs('#listBox').innerHTML = goods.length ? UI.table({
+      head: ['商品', '规格 / 产地', { text: '价格', align: 'right' }, { text: '库存', align: 'right' }, { text: '起订', align: 'right' }, '状态', { text: '操作', align: 'right' }],
+      rows: goods.map(function (g) {
+        return [
+          '<div class="cell-media"><img class="thumb" src="../' + g.image + '" alt="">' +
+            '<div><strong>' + UI.esc(g.name) + '</strong><span class="mono small">' + g.id + ' · ' + UI.esc(g.category) + '</span></div></div>',
+          '<span class="small soft">' + UI.esc(g.spec) + '<br>' + UI.esc(g.origin) + '</span>',
+          { cls: 'num price', html: UI.money(g.price) + '<span class="unit">/' + UI.esc(g.unit) + '</span>' },
+          { cls: 'num' + (g.stock < 3000 ? ' warn-text' : ''), html: UI.money(g.stock) },
+          { cls: 'num muted', html: g.minQty + ' ' + g.unit },
+          g.status === 'on' ? '<span class="badge badge-success">在售</span>' : '<span class="badge badge-muted">已下架</span>',
+          { cls: 'cell-actions', html:
+            '<button class="btn btn-text" data-edit="' + g.id + '">编辑</button>' +
+            '<button class="btn btn-text" data-toggle="' + g.id + '">' + (g.status === 'on' ? '下架' : '上架') + '</button>' +
+            '<button class="btn btn-text" data-stock="' + g.id + '">调库存</button>' }
+        ];
+      })
+    }) : UI.empty('还没有货源，先发布一个', 'package');
+  }
+
+  function card(icon, value, label) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon">' + UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  function load() {
+    API.listGoods({ supplierId: me.id }).then(function (list) { goods = list; render(); });
+  }
+
+  function form(g) {
+    g = g || { name: '', category: '水果', spec: '', price: '', unit: '斤', stock: '', minQty: 100, origin: '', image: 'assets/images/orange.jpg', desc: '' };
+    var cats = ['水果', '茶叶', '蜂蜜', '粮油', '干货', '禽蛋'];
+    return '<div class="form-grid">' +
+      '<div class="field span-2"><label class="field-label">商品名称<em>*</em></label>' +
+        '<input class="input" id="gName" value="' + UI.esc(g.name) + '" placeholder="如：澄迈福橙·特级果"></div>' +
+      '<div class="field"><label class="field-label">品类<em>*</em></label><select class="select" id="gCat">' +
+        cats.map(function (c) { return '<option' + (g.category === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label class="field-label">规格</label>' +
+        '<input class="input" id="gSpec" value="' + UI.esc(g.spec) + '" placeholder="如：75-80mm 果径 / 单果 200g"></div>' +
+      '<div class="field"><label class="field-label">产地</label>' +
+        '<input class="input" id="gOrigin" value="' + UI.esc(g.origin) + '" placeholder="如：海南 澄迈 福山镇"></div>' +
+      '<div class="field"><label class="field-label">价格（元）<em>*</em></label>' +
+        '<input class="input" id="gPrice" inputmode="decimal" value="' + g.price + '" placeholder="6.8"></div>' +
+      '<div class="field"><label class="field-label">计价单位</label><select class="select" id="gUnit">' +
+        ['斤', '箱', '罐', '瓶', '袋', '盒'].map(function (u) { return '<option' + (g.unit === u ? ' selected' : '') + '>' + u + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label class="field-label">可售库存</label>' +
+        '<input class="input" id="gStock" inputmode="numeric" value="' + g.stock + '" placeholder="12000"></div>' +
+      '<div class="field"><label class="field-label">起订量</label>' +
+        '<input class="input" id="gMin" inputmode="numeric" value="' + g.minQty + '"></div>' +
+      '<div class="field"><label class="field-label">商品图</label><select class="select" id="gImg">' +
+        IMAGES.map(function (m) { return '<option value="' + m.v + '"' + (g.image === m.v ? ' selected' : '') + '>' + m.t + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field span-2"><label class="field-label">商品说明</label>' +
+        '<textarea class="textarea" id="gDesc" placeholder="采摘时间、甜度、包装方式等">' + UI.esc(g.desc || '') + '</textarea></div>' +
+    '</div>';
+  }
+
+  function openForm(g) {
+    var m = UI.modal({
+      title: g ? '编辑货源' : '发布新货源',
+      sub: g ? g.name : '填写后立即上架到货源市场',
+      size: 'lg',
+      body: form(g),
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="ok">' + (g ? '保存' : '发布上架') + '</button>'
+    });
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      var payload = {
+        name: m.q('#gName').value.trim(),
+        category: m.q('#gCat').value,
+        spec: m.q('#gSpec').value.trim(),
+        origin: m.q('#gOrigin').value.trim(),
+        price: Number(m.q('#gPrice').value),
+        unit: m.q('#gUnit').value,
+        stock: Number(m.q('#gStock').value) || 0,
+        minQty: Number(m.q('#gMin').value) || 1,
+        image: m.q('#gImg').value,
+        desc: m.q('#gDesc').value.trim(),
+        supplierId: me.id,
+        supplier: me.org
+      };
+      if (!payload.name) return UI.toast('请填写商品名称');
+      if (!(payload.price > 0)) return UI.toast('请填写有效价格');
+
+      var p = g ? API.updateGoods(g.id, payload) : API.createGoods(payload);
+      p.then(function () {
+        m.close();
+        UI.toast(g ? '货源已更新' : '发布成功，已上架', 'success');
+        load();
+      }).catch(function () { UI.toast('保存失败', 'error'); });
+    });
+  }
+
+  UI.qs('#newBtn').addEventListener('click', function () { openForm(null); });
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var ed = e.target.closest('[data-edit]');
+    var tg = e.target.closest('[data-toggle]');
+    var st = e.target.closest('[data-stock]');
+
+    if (ed) openForm(goods.filter(function (g) { return g.id === ed.getAttribute('data-edit'); })[0]);
+
+    if (tg) {
+      API.toggleGoods(tg.getAttribute('data-toggle')).then(function () { UI.toast('状态已更新', 'success'); load(); });
+    }
+
+    if (st) {
+      var id = st.getAttribute('data-stock');
+      var g = goods.filter(function (x) { return x.id === id; })[0];
+      var m = UI.modal({
+        title: '调整库存',
+        sub: g.name + ' · 当前 ' + UI.money(g.stock) + ' ' + g.unit + '（同时写库存台账）',
+        size: 'sm',
+        body: '<div class="field"><label class="field-label">增减数量（正数入库，负数出库）</label>' +
+          '<input class="input" id="adjQty" inputmode="numeric" placeholder="如：+500 或 -200"></div>' +
+          '<p class="small muted mt-8">调整后会生成一条库存台账记录，便于追溯。</p>',
+        foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+              '<button class="btn btn-primary" data-act="ok">确认</button>'
+      });
+      m.q('[data-act="cancel"]').addEventListener('click', m.close);
+      m.q('[data-act="ok"]').addEventListener('click', function () {
+        var q = Number(m.q('#adjQty').value);
+        if (!q) return UI.toast('请输入数量');
+        API.adjustStock(id, q).then(function () {
+          m.close(); UI.toast('库存已调整', 'success'); load();
+        }).catch(function (err) { UI.toast(err.message || '库存不足', 'error'); });
+      });
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

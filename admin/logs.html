@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>操作日志 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>操作日志</h1>
+          <p>谁在什么时间做了什么，用于审计与责任追溯</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-secondary" id="exportBtn">导出日志</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input class="input" id="kw" placeholder="搜账号、动作、对象">
+        </div>
+        <select class="select" id="typeSel">
+          <option value="">全部类型</option>
+          <option value="auth">登录</option>
+          <option value="order">订单</option>
+          <option value="goods">货源</option>
+          <option value="trace">溯源</option>
+          <option value="ticket">工单</option>
+          <option value="admin">账号</option>
+        </select>
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h2>日志记录</h2><span class="card-head-sub" id="listSub"></span></div>
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'admin', active: 'admin/logs.html', title: '操作日志' });
+  if (!me) return;
+
+  var logs = [];
+  var state = { kw: '', type: '' };
+  var TYPE_LABEL = { auth: '登录', order: '订单', goods: '货源', trace: '溯源', ticket: '工单', admin: '账号', other: '其他' };
+
+  function render() {
+    var list = logs.filter(function (l) {
+      if (state.type && (l.type || 'other') !== state.type) return false;
+      if (state.kw) {
+        var k = state.kw.toLowerCase();
+        if ((l.user + l.action + (l.target || '')).toLowerCase().indexOf(k) < 0) return false;
+      }
+      return true;
+    });
+
+    UI.qs('#listSub').textContent = list.length + ' / ' + logs.length + ' 条';
+    UI.qs('#listBox').innerHTML = list.length ? UI.table({
+      head: ['时间', '操作人', '类型', '动作', '对象', 'IP'],
+      rows: list.map(function (l) {
+        return [
+          '<span class="mono small">' + l.time + '</span>',
+          '<strong class="small">' + UI.esc(l.user) + '</strong>',
+          '<span class="tag">' + (TYPE_LABEL[l.type] || '其他') + '</span>',
+          '<span class="small">' + UI.esc(l.action) + '</span>',
+          '<span class="mono small muted">' + UI.esc(l.target || '—') + '</span>',
+          '<span class="mono small muted">' + UI.esc(l.ip || '—') + '</span>'
+        ];
+      })
+    }) : UI.empty('没有匹配的日志', 'file-text');
+  }
+
+  UI.qs('#kw').addEventListener('input', UI.debounce(function (e) { state.kw = e.target.value.trim(); render(); }, 200));
+  UI.qs('#typeSel').addEventListener('change', function (e) { state.type = e.target.value; render(); });
+
+  UI.qs('#exportBtn').addEventListener('click', function () {
+    var rows = [['时间', '操作人', '类型', '动作', '对象', 'IP']];
+    logs.forEach(function (l) { rows.push([l.time, l.user, TYPE_LABEL[l.type] || '其他', l.action, l.target || '', l.ip || '']); });
+    var csv = rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '操作日志_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    UI.toast('日志已导出', 'success');
+  });
+
+  API.listLogs().then(function (list) { logs = list; render(); });
+})();
+</script>
+</body>
+</html>

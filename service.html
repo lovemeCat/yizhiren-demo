@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在线客服 · 益智仁</title>
+<link rel="icon" href="assets/icons/favicon.svg">
+<link rel="stylesheet" href="css/common.css">
+<style>
+  /* 只在本页用到，避免污染 common.css */
+  .sv-wrap { display: grid; grid-template-columns: 272px 1fr; gap: 16px; height: calc(100vh - var(--top-h) - 220px); min-height: 380px; margin-bottom: 8px; }
+  .sv-wrap.is-single { grid-template-columns: 1fr; max-width: 860px; }
+  .sv-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+  .sv-list-head { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--ink-soft); display: flex; align-items: center; gap: 8px; }
+  .sv-list-head .num { margin-left: auto; font-weight: 500; color: var(--ink-muted); }
+  .sv-items { flex: 1; overflow-y: auto; }
+  .sv-item { padding: 11px 14px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background .14s var(--ease); }
+  .sv-item:hover { background: #fbfbf8; }
+  .sv-item.is-active { background: var(--primary-soft); }
+  .sv-item-top { display: flex; align-items: center; gap: 6px; }
+  .sv-item-top b { font-size: 13px; font-weight: 600; }
+  .sv-item-top .sv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: auto; }
+  .sv-item-sub { margin-top: 3px; font-size: 12px; color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .sv-item-time { margin-top: 4px; font-size: 11.5px; color: var(--ink-muted); }
+
+  .sv-pane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+  .sv-pane-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .sv-pane-head .sv-avatar { width: 34px; height: 34px; border-radius: 9px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+  .sv-pane-head b { font-size: 14px; display: block; }
+  .sv-pane-head span { font-size: 12px; color: var(--ink-muted); }
+  .sv-pane-head .sv-state { margin-left: auto; font-size: 12px; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 3px 10px; }
+
+  .sv-body { flex: 1; overflow-y: auto; padding: 16px; background: #f7f9f8; display: flex; flex-direction: column; gap: 10px; justify-content: flex-end; }
+  .sv-msg { max-width: 76%; }
+  .sv-msg .sv-bubble { padding: 9px 12px; border-radius: 12px; line-height: 1.6; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; }
+  .sv-msg.is-user { align-self: flex-end; }
+  .sv-msg.is-user .sv-bubble { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+  .sv-msg.is-admin .sv-bubble { background: #fff; color: var(--ink); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .sv-msg .sv-meta { font-size: 11.5px; color: var(--ink-muted); margin-top: 4px; }
+  .sv-msg.is-user .sv-meta { text-align: right; }
+  .sv-recall { border: 0; background: none; padding: 0 0 0 8px; font: inherit; font-size: 11.5px; color: var(--ink-muted); cursor: pointer; }
+  .sv-recall:hover:not(:disabled) { color: var(--primary); text-decoration: underline; }
+  .sv-recall:disabled { opacity: .5; cursor: default; }
+  .sv-recall-tip { align-self: center; font-size: 12px; color: var(--ink-muted); background: #ecefed; border-radius: 999px; padding: 3px 10px; }
+
+  .sv-foot { border-top: 1px solid var(--line); padding: 10px 14px 8px; }
+  .sv-bar { display: flex; align-items: flex-end; gap: 6px; border: 1px solid var(--line-strong); border-radius: 20px; padding: 4px 4px 4px 16px; background: #fff; transition: border-color .16s var(--ease), box-shadow .16s var(--ease); }
+  .sv-bar:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px hsl(146 40% 95%); }
+  .sv-input { flex: 1; border: 0; outline: none; background: transparent; font: inherit; font-size: 13.5px; line-height: 1.55; padding: 8px 0; resize: none; height: 38px; max-height: 112px; overflow-y: auto; }
+  .sv-send { flex: 0 0 auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--primary); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .14s var(--ease), transform .14s var(--ease); }
+  .sv-send:hover:not(:disabled) { background: var(--primary-deep); transform: translateY(-1px); }
+  .sv-send:disabled { opacity: .45; cursor: default; }
+  .sv-hint { font-size: 11.5px; color: var(--ink-muted); margin-top: 6px; padding-left: 4px; }
+  .sv-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink-muted); font-size: 13px; gap: 8px; }
+
+  @media (max-width: 860px) {
+    .sv-wrap { grid-template-columns: 1fr; height: auto; }
+    .sv-list { max-height: 240px; }
+    .sv-pane { height: 70vh; min-height: 420px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>在线客服</h1>
+          <p id="pageSub">与益智仁平台客服直接沟通，售前咨询、售后处理都可以在这里说</p>
+        </div>
+        <div class="page-head-actions" id="headActions"></div>
+      </div>
+
+      <div class="sv-wrap" id="svWrap">
+        <div class="sv-list" id="svList" hidden>
+          <div class="sv-list-head">用户会话 <span class="num" id="convCount"></span></div>
+          <div class="sv-items" id="convItems"></div>
+        </div>
+        <div class="sv-pane" id="svPane">
+          <div class="sv-pane-head" id="paneHead"></div>
+          <div class="sv-body" id="svBody"></div>
+          <div class="sv-foot" id="svFoot">
+            <div class="sv-bar">
+              <textarea class="sv-input" id="svInput" rows="1" placeholder="输入消息…"></textarea>
+              <button class="sv-send" id="svSend" type="button" title="发送" aria-label="发送"></button>
+            </div>
+            <div class="sv-hint" id="svHint"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/sprite.js"></script>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/agent.js"></script>
+<script>
+(function () {
+  var me = Auth.user();
+  if (!me) { window.location.replace('login.html'); return; }
+  UI.mountSprite();
+  UI.shell({ scope: Auth.scope(me), active: 'service.html', title: '在线客服' });
+
+  var isAdmin = me.role === 'admin';
+  var current = null;          /* 当前打开的会话 */
+  var listCache = [];
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function initials(n) { return (n || '用').slice(0, 1); }
+
+  function renderList() {
+    var box = $('convItems');
+    $('convCount').textContent = listCache.length + ' 个';
+    if (!listCache.length) {
+      box.innerHTML = '<div class="sv-empty" style="height:180px">' + UI.icon('mail', 'i24') + '<div>还没有用户咨询</div></div>';
+      return;
+    }
+    /* 有新消息的排前面 */
+    var sorted = listCache.slice().sort(function (a, b) {
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+    box.innerHTML = sorted.map(function (c) {
+      var last = (c.msgs && c.msgs[c.msgs.length - 1]) || {};
+      var unread = isAdmin ? (c.unreadAdmin || 0) : (c.unreadUser || 0);
+      return '<div class="sv-item' + (current && current.id === c.id ? ' is-active' : '') + '" data-id="' + c.id + '">' +
+        '<div class="sv-item-top"><b>' + c.userName + '</b>' +
+          (unread ? '<span class="sv-dot"></span>' : '') + '</div>' +
+        '<div class="sv-item-sub">' + (last.text || c.topic || '') + '</div>' +
+        '<div class="sv-item-time">' + (c.updatedAt || '') + '</div>' +
+      '</div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.sv-item'), function (el) {
+      el.addEventListener('click', function () { openConv(el.getAttribute('data-id')); });
+    });
+  }
+
+  function renderHead() {
+    if (isAdmin) {
+      $('paneHead').innerHTML = current
+        ? '<div class="sv-avatar">' + initials(current.userName) + '</div>' +
+          '<div><b>' + current.userName + '</b><span>' + (current.org || '') + ' · ' + (current.topic || '在线咨询') + '</span></div>' +
+          '<span class="sv-state">处理中</span>'
+        : '<div><b>请选择左侧会话</b><span>点开某位用户的咨询开始回复</span></div>';
+    } else {
+      $('paneHead').innerHTML = '<div class="sv-avatar">益</div>' +
+        '<div><b>益智仁平台客服</b><span>工作日 9:00–18:00 在线，其余时间留言也会收到</span></div>' +
+        '<span class="sv-state">在线</span>';
+    }
+  }
+
+  function renderMsgs() {
+    var box = $('svBody');
+    if (!current) {
+      box.innerHTML = '<div class="sv-empty">' + UI.icon('mail', 'i24') +
+        '<div>' + (isAdmin ? '从左侧选一个用户会话' : '正在建立会话…') + '</div></div>';
+      return;
+    }
+    var meSide = isAdmin ? 'admin' : 'user';
+    var msgs = current.msgs || [];
+    if (!msgs.length) {
+      box.innerHTML = '<div class="sv-empty">' + UI.icon('quote', 'i24') +
+        '<div>还没有消息，先说一句吧</div></div>';
+      return;
+    }
+    box.innerHTML = msgs.map(function (m) {
+      if (m.recalled) {
+        return '<div class="sv-recall-tip">' + (m.from === meSide ? '你' : '对方') + '撤回了一条消息</div>';
+      }
+      var side = m.from === meSide ? 'is-user' : 'is-admin';
+      var canRecall = m.from === meSide && m.ts && (Date.now() - m.ts <= 120000);
+      return '<div class="sv-msg ' + side + '">' +
+        '<div class="sv-bubble">' + esc(m.text) + '</div>' +
+        '<div class="sv-meta">' + (m.from === 'admin' ? '客服' : current.userName) + ' · ' + m.time +
+          (canRecall ? '<button class="sv-recall" data-msg="' + m.id + '" data-ts="' + m.ts + '">撤回</button>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+    Array.prototype.forEach.call(box.querySelectorAll('.sv-recall'), function (btn) {
+      btn.addEventListener('click', function () { recall(btn); });
+    });
+  }
+
+  /* 撤回：自己发的、2 分钟内 */
+  function recall(btn) {
+    if (!current) return;
+    var msgId = btn.getAttribute('data-msg');
+    if (!window.confirm('撤回后对方将看不到这条消息，确定撤回？')) return;
+    btn.disabled = true;
+    API.recallChatMessage(current.id, msgId, isAdmin ? 'admin' : 'user').then(function (res) {
+      current = (res && res.conversation) || current;
+      renderMsgs();
+      renderList();
+    }).catch(function (err) {
+      btn.disabled = false;
+      $('svHint').textContent = '撤回失败：' + ((err && err.message) || err);
+      window.setTimeout(function () { $('svHint').textContent = '你的消息会直接发给益智仁平台客服，2 分钟内可撤回'; }, 4000);
+    });
+  }
+
+  /* 到 2 分钟就把撤回按钮收掉，不用等用户刷新 */
+  window.setInterval(function () {
+    var now = Date.now();
+    Array.prototype.forEach.call(document.querySelectorAll('.sv-recall'), function (b) {
+      if (now - Number(b.getAttribute('data-ts')) > 120000) b.remove();
+    });
+  }, 5000);
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  function openConv(id) {
+    var c = listCache.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    current = c;
+    renderList();
+    renderHead();
+    renderMsgs();
+    $('svFoot').hidden = false;
+    grow();
+    API.markChatRead(id, isAdmin ? 'admin' : 'user').then(function (res) {
+      c = res && res.ok ? c : c;
+      if (isAdmin) c.unreadAdmin = 0; else c.unreadUser = 0;
+      renderList();
+    }).catch(function () {});
+  }
+
+  function reload(keepId) {
+    return API.listConversations().then(function (res) {
+      listCache = (res && res.list) || [];
+      if (!isAdmin) {
+        /* 用户端只会有一条属于自己的会话 */
+        var mine = listCache.filter(function (x) { return x.userId === me.id; })[0];
+        if (!mine) return API.startConversation(me, '在线咨询').then(function (r2) {
+          listCache = [(r2 && r2.conversation) || null].filter(Boolean);
+          openConv(listCache[0].id);
+        });
+        openConv(mine.id);
+        return null;
+      }
+      renderList();
+      /* 超管端不自动打开，先让人看到未读标记，点开才清红点 */
+      if (keepId) openConv(keepId);
+      else { current = null; renderHead(); renderMsgs(); }
+    }).catch(function (err) {
+      $('svBody').innerHTML = '<div class="sv-empty">会话加载失败：' + esc((err && err.message) || err) + '</div>';
+    });
+  }
+
+  function send() {
+    if (!current) return;
+    var text = $('svInput').value.trim();
+    if (!text) { $('svInput').focus(); return; }
+    $('svSend').disabled = true;
+    API.sendChatMessage(current.id, isAdmin ? 'admin' : 'user', text).then(function (res) {
+      $('svInput').value = '';
+      grow();
+      current = (res && res.conversation) || current;
+      renderMsgs();
+      if (isAdmin) current.unreadAdmin = 0; else current.unreadUser = 0;
+      renderList();
+      $('svSend').disabled = true;   /* 输入框已清空，按钮回到静默态 */
+    }).catch(function (err) {
+      $('svHint').textContent = '发送失败：' + ((err && err.message) || err);
+      $('svSend').disabled = false;
+    });
+  }
+
+  /* 输入条：单行起步，最多撑到 112px，Enter 直接发送 */
+  function grow() {
+    var el = $('svInput');
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+    $('svSend').disabled = !el.value.trim() || !current;
+  }
+
+  $('svSend').innerHTML = UI.icon('send', 'i18');
+  $('svSend').disabled = true;
+  $('svSend').addEventListener('click', send);
+  $('svInput').addEventListener('input', grow);
+  $('svInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+
+  if (isAdmin) {
+    $('svList').hidden = false;
+    $('pageSub').textContent = '用户发来的咨询都在这里，逐条回复即可，回复会同步到对方的消息中心';
+    $('headActions').innerHTML = '<button class="btn btn-secondary" id="refreshBtn">刷新会话</button>';
+    $('refreshBtn').addEventListener('click', function () { reload(current && current.id); });
+    $('svHint').textContent = '回复会以「益智仁平台客服」的身份发给用户，2 分钟内可撤回';
+  } else {
+    $('svWrap').classList.add('is-single');
+    $('svList').hidden = true;
+    $('svHint').textContent = '你的消息会直接发给益智仁平台客服，回复会出现在这里和消息中心，2 分钟内可撤回';
+  }
+
+  reload();
+})();
+</script>
+</body>
+</html>

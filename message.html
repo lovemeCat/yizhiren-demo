@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>消息通知 · 益智仁</title>
+<link rel="icon" href="assets/icons/favicon.svg">
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>消息通知</h1>
+          <p id="pageSub">订单、审核、工单、预警等站内消息</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-secondary" id="readAllBtn">全部标为已读</button>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="all">全部</button>
+        <button class="tab" data-key="unread">未读</button>
+        <button class="tab" data-key="order">订单</button>
+        <button class="tab" data-key="audit">审核</button>
+        <button class="tab" data-key="ticket">工单</button>
+        <button class="tab" data-key="warning">预警</button>
+      </div>
+
+      <section class="card">
+        <div class="card-body" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="js/sprite.js"></script>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+  <script src="js/agent.js"></script>
+<script>
+(function () {
+  var me = Auth.user();
+  if (!me) {
+    window.location.replace('login.html');
+    return;
+  }
+  var scope = Auth.scope(me);
+  UI.mountSprite();
+  UI.shell({ scope: scope, active: 'message.html', title: '消息通知' });
+
+  /* 各角色的消息落点 */
+  var LINKS = {
+    buyer: { order: 'customer/order-list.html', ticket: 'customer/aftersale.html', audit: 'customer/index.html', warning: 'customer/trace.html' },
+    supplier: { order: 'supplier/orders.html', ticket: 'supplier/tickets.html', audit: 'supplier/index.html', warning: 'supplier/inventory.html' },
+    regulator: { order: 'regulator/flow.html', ticket: 'regulator/tickets.html', audit: 'regulator/audit.html', warning: 'regulator/warning.html' },
+    admin: { order: 'admin/logs.html', ticket: 'admin/logs.html', audit: 'admin/accounts.html', warning: 'admin/logs.html' }
+  };
+
+  var all = [];
+  var state = { tab: 'all' };
+
+  function render() {
+    var list = all.filter(function (m) {
+      if (state.tab === 'all') return true;
+      if (state.tab === 'unread') return !m.read;
+      return m.type === state.tab;
+    });
+    var unread = all.filter(function (m) { return !m.read; }).length;
+    UI.qs('#pageSub').textContent = '共 ' + all.length + ' 条消息，' + unread + ' 条未读';
+
+    UI.qs('#listBox').innerHTML = list.length ? list.map(function (m) {
+      var link = (LINKS[scope] || {})[m.type] || '#';
+      return '<a class="todo" href="' + link + '" data-msg="' + m.id + '">' +
+        '<span class="todo-ic ' + (m.read ? '' : 'is-warn') + '">' + UI.icon('bell', 'i18') + '</span>' +
+        '<span class="todo-main"><strong>' + UI.esc(m.title) +
+          (m.read ? '' : ' <span class="badge badge-danger">未读</span>') + '</strong>' +
+          '<span>' + UI.esc(m.body) + '</span></span>' +
+        '<span class="todo-right muted small">' + m.time.slice(5, 16) + '</span>' +
+      '</a>';
+    }).join('') : UI.empty('没有消息', 'bell');
+  }
+
+  function load() {
+    API.listMessages(scope).then(function (list) {
+      all = list;
+      render();
+    });
+  }
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var a = e.target.closest('[data-msg]');
+    if (!a) return;
+    API.readMessage(a.getAttribute('data-msg'));
+    /* 不阻止跳转，先标记已读 */
+  });
+
+  UI.qs('#readAllBtn').addEventListener('click', function () {
+    API.readAllMessages(scope).then(function () {
+      UI.toast('已全部标为已读', 'success');
+      load();
+    });
+  });
+
+  UI.bindTabs(UI.qs('#tabs'), function (key) { state.tab = key; render(); });
+
+  load();
+})();
+</script>
+</body>
+</html>

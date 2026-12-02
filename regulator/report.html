@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>监管报表 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>监管报表导出</h1>
+          <p>选择报表类型与周期，预览后导出 CSV 或直接打印盖章</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-secondary" id="printBtn">打印</button>
+          <button class="btn btn-primary" id="exportBtn">导出 CSV</button>
+        </div>
+      </div>
+
+      <section class="card mb-16">
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="field"><label class="field-label">报表类型</label>
+              <select class="select" id="typeSel">
+                <option value="trade">农产品交易汇总表</option>
+                <option value="quality">质量与售后统计表</option>
+                <option value="trace">溯源建档情况表</option>
+              </select>
+            </div>
+            <div class="field"><label class="field-label">统计周期</label>
+              <select class="select" id="periodSel">
+                <option value="month">本月（2026-11）</option>
+                <option value="quarter">本季度（2026 Q4）</option>
+              </select>
+            </div>
+            <div class="field"><label class="field-label">填报单位</label>
+              <input class="input" value="海南省农业农村厅监管处" readonly>
+            </div>
+            <div class="field"><label class="field-label">制表日期</label>
+              <input class="input" value="2026-11-17" readonly>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2 id="reportTitle">农产品交易汇总表</h2><span class="card-head-sub" id="reportSub"></span></div>
+        <div class="card-body card-body-tight" id="reportBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'regulator', active: 'regulator/report.html', title: '监管报表' });
+  if (!me) return;
+
+  var data = null;
+  var titles = {
+    trade: '农产品交易汇总表',
+    quality: '质量与售后统计表',
+    trace: '溯源建档情况表'
+  };
+
+  function build() {
+    var type = UI.qs('#typeSel').value;
+    var period = UI.qs('#periodSel').value;
+    UI.qs('#reportTitle').textContent = titles[type];
+    UI.qs('#reportSub').textContent = (period === 'month' ? '2026-11 月度' : '2026 Q4 季度') + ' · 单位：元 / 笔';
+
+    if (!data) return;
+
+    if (type === 'trade') {
+      var cats = Object.keys(data.byCategory).map(function (k) {
+        return [k, data.byCategory[k], Math.round(data.byCategory[k] / (data.totalSales || 1) * 100) + '%'];
+      });
+      UI.qs('#reportBox').innerHTML = UI.table({
+        head: ['品类', { text: '成交金额', align: 'right' }, { text: '占比', align: 'right' }],
+        rows: cats.sort(function (a, b) { return b[1] - a[1]; }).map(function (c) {
+          return [c[0], { cls: 'num price', html: UI.money(c[1]) }, { cls: 'num muted', html: c[2] }];
+        }),
+        foot: '<tr class="table-foot"><td>合计</td><td class="num price">' + UI.money(data.totalSales) +
+          '</td><td class="num">100%</td></tr>'
+      });
+      return;
+    }
+
+    if (type === 'quality') {
+      Promise.all([API.listTickets(), API.listOrders()]).then(function (res) {
+        var tk = res[0], od = res[1];
+        var byType = {};
+        tk.forEach(function (t) {
+          byType[t.type] = byType[t.type] || { total: 0, resolved: 0 };
+          byType[t.type].total++;
+          if (t.status === 'resolved') byType[t.type].resolved++;
+        });
+        var rows = Object.keys(byType).map(function (k) {
+          return [k, byType[k].total, byType[k].resolved,
+            Math.round(byType[k].resolved / byType[k].total * 100) + '%'];
+        });
+        UI.qs('#reportBox').innerHTML = UI.table({
+          head: ['问题类型', { text: '工单数', align: 'right' }, { text: '已解决', align: 'right' }, { text: '解决率', align: 'right' }],
+          rows: rows,
+          foot: '<tr class="table-foot"><td>合计（有效订单 ' + od.filter(function (o) {
+            return ['rejected', 'cancelled'].indexOf(o.status) < 0;
+          }).length + ' 笔）</td><td class="num">' + tk.length + '</td><td class="num">' +
+            tk.filter(function (t) { return t.status === 'resolved'; }).length + '</td><td class="num">' +
+            Math.round(tk.filter(function (t) { return t.status === 'resolved'; }).length / (tk.length || 1) * 100) + '%</td></tr>'
+        });
+      });
+      return;
+    }
+
+    API.listTraces().then(function (tr) {
+      UI.qs('#reportBox').innerHTML = UI.table({
+        head: ['溯源码', '商品', '批次', '建档日期', { text: '扫码次数', align: 'right' }, '档案节点'],
+        rows: tr.map(function (t) {
+          return ['<span class="mono">' + t.code + '</span>', UI.esc(t.goodsName || '-'),
+            '<span class="mono small">' + t.batch + '</span>', t.createdAt,
+            { cls: 'num', html: t.scanCount }, (t.events || []).length + ' 个'];
+        }),
+        foot: '<tr class="table-foot"><td>合计</td><td colspan="3">' + tr.length + ' 枚溯源码</td>' +
+          '<td class="num">' + UI.sum(tr, function (t) { return t.scanCount; }) + '</td><td>—</td></tr>'
+      });
+    });
+  }
+
+  function exportCsv() {
+    var box = UI.qs('#reportBox');
+    var table = box.querySelector('table');
+    if (!table) return UI.toast('没有可导出的数据');
+    var lines = [];
+    UI.qsa('tr', table).forEach(function (tr) {
+      var cells = [];
+      UI.qsa('th,td', tr).forEach(function (c) { cells.push(c.innerText.trim()); });
+      lines.push(cells.map(function (c) { return '"' + c.replace(/"/g, '""') + '"'; }).join(','));
+    });
+    lines.unshift('"' + UI.qs('#reportTitle').textContent + '","' + UI.qs('#reportSub').textContent + '"');
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = UI.qs('#reportTitle').textContent + '_20261117.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    UI.toast('报表已导出', 'success');
+  }
+
+  UI.qs('#typeSel').addEventListener('change', build);
+  UI.qs('#periodSel').addEventListener('change', build);
+  UI.qs('#exportBtn').addEventListener('click', exportCsv);
+  UI.qs('#printBtn').addEventListener('click', function () { window.print(); });
+
+  API.dashboard().then(function (d) { data = d; build(); });
+})();
+</script>
+</body>
+</html>

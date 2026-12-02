@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>溯源查询 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>一码溯源</h1>
+          <p>输入包装上的溯源码，查看从果园地块到物流签收的完整档案</p>
+        </div>
+      </div>
+
+      <section class="card mb-16">
+        <div class="card-body">
+          <div class="toolbar" style="margin-bottom:0">
+            <div class="search-box" style="flex:1">
+              <svg class="icon" aria-hidden="true"><use href="#i-qr-code"></use></svg>
+              <input class="input" id="codeInput" placeholder="请输入溯源码，如 OG26A1101001"
+                     style="width:100%;min-width:200px" autocomplete="off">
+            </div>
+            <button class="btn btn-primary" id="queryBtn">查询档案</button>
+          </div>
+          <div class="row row-wrap mt-12" style="gap:8px">
+            <span class="small muted">示例：</span>
+            <span id="samples"></span>
+          </div>
+        </div>
+      </section>
+
+      <div id="resultBox"></div>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'buyer', active: 'customer/trace.html', title: '溯源查询' });
+  if (!me) return;
+
+  function search(code) {
+    code = String(code || '').trim().toUpperCase();
+    if (!code) return UI.toast('请先输入溯源码');
+
+    UI.qs('#queryBtn').disabled = true;
+    UI.qs('#queryBtn').textContent = '查询中…';
+
+    API.getTrace(code).then(function (t) { paint(t); }).catch(function (err) {
+      UI.qs('#resultBox').innerHTML =
+        '<div class="card"><div class="card-body">' +
+        UI.empty((err && err.message) || '查无此溯源码', 'qr-code') +
+        '<div style="text-align:center"><button class="btn btn-secondary" data-act="report" data-code="' + UI.esc(code) + '">' +
+        UI.icon('shield-alert', 'i16') + ' 没查到？上报假冒线索</button></div>' +
+        '</div></div>';
+    }).then(function () {
+      UI.qs('#queryBtn').disabled = false;
+      UI.qs('#queryBtn').textContent = '查询档案';
+    });
+  }
+
+  function paint(t) {
+    var risky = t.scanCount >= 20;
+    var g = t.goods || {};
+    var plot = t.plot || {};
+    var harvest = t.harvest || {};
+
+    UI.qs('#resultBox').innerHTML =
+      '<div class="split">' +
+        '<div class="stack">' +
+          '<section class="card">' +
+            '<div class="card-head">' +
+              '<h2>溯源档案</h2>' +
+              '<span class="badge badge-success">' + UI.icon('shield', 'i16') + ' 编码有效</span>' +
+              '<div class="card-head-actions"><span class="small muted">查询 ' + t.scanCount + ' 次</span></div>' +
+            '</div>' +
+            '<div class="card-body">' +
+              '<div style="display:flex;gap:16px;flex-wrap:wrap">' +
+                '<img src="' + BASE + (g.image || 'assets/images/orange.jpg') + '" alt="" ' +
+                  'style="width:150px;height:112px;object-fit:cover;border-radius:12px;flex:none">' +
+                '<div style="flex:1;min-width:200px">' +
+                  '<div style="font-size:17px;font-weight:700">' + UI.esc(g.name || '-') + '</div>' +
+                  '<div class="p-meta mt-8">' + UI.esc(g.origin || '') + ' · ' + UI.esc(g.grade || '') + ' · ' + UI.esc(g.spec || '') + '</div>' +
+                  '<div class="mt-12"><span class="mono strong" style="font-size:15px;letter-spacing:1px">' + UI.esc(t.code) + '</span></div>' +
+                  '<div class="small muted mt-8">批次 ' + UI.esc(t.batch) + ' · 建立于 ' + UI.esc(t.createdAt) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="kv mt-24">' +
+                '<div class="kv-item"><div class="kv-label">供货主体</div><div class="kv-value">' + UI.esc(t.coopName || '-') + '</div></div>' +
+                '<div class="kv-item"><div class="kv-label">种植地块</div><div class="kv-value">' + UI.esc(plot.name || '-') + '</div></div>' +
+                '<div class="kv-item"><div class="kv-label">地块面积 / 品种</div><div class="kv-value is-soft">' + (plot.area || '-') + ' 亩 · ' + UI.esc(plot.variety || '-') + '</div></div>' +
+                '<div class="kv-item"><div class="kv-label">采摘批次</div><div class="kv-value is-soft">' + UI.esc(harvest.batch || t.batch) + '</div></div>' +
+                '<div class="kv-item"><div class="kv-label">采摘日期</div><div class="kv-value is-soft">' + UI.esc(harvest.date || '-') + '</div></div>' +
+                '<div class="kv-item"><div class="kv-label">分级情况</div><div class="kv-value is-soft">' + UI.esc(harvest.gradeRatio || '-') + '</div></div>' +
+              '</div>' +
+            '</div>' +
+          '</section>' +
+
+          '<section class="card">' +
+            '<div class="card-head"><h2>全链路记录</h2><span class="card-head-sub">从农事操作到签收入库</span></div>' +
+            '<div class="card-body">' +
+              '<div class="timeline">' + (t.events || []).map(function (e, i) {
+                return '<div class="timeline-item ' + (i === 0 ? 'is-done' : (i === t.events.length - 1 ? 'is-current' : 'is-done')) + '">' +
+                  '<div class="timeline-time">' + UI.esc(e.time) + '</div>' +
+                  '<div class="timeline-title">' + UI.esc(e.title) + '</div>' +
+                  '<div class="timeline-desc">' + UI.esc(e.desc) + '</div></div>';
+              }).join('') + '</div>' +
+            '</div>' +
+          '</section>' +
+        '</div>' +
+
+        '<div class="stack">' +
+          (risky
+            ? '<section class="card"><div class="card-body">' +
+              '<div class="auth-alert">' + UI.icon('shield-alert', 'i16') +
+              '<span>该溯源码已被查询 <strong>' + t.scanCount + '</strong> 次，明显高于正常水平，请警惕假冒风险。</span></div>' +
+              '<button class="btn btn-secondary btn-block mt-12" data-act="report" data-code="' + UI.esc(t.code) + '">上报假冒线索</button>' +
+              '</div></section>'
+            : '<section class="card"><div class="card-head"><h2>防伪核验</h2></div><div class="card-body">' +
+              '<div class="row" style="gap:10px">' + UI.icon('shield', 'i24') +
+              '<div><div class="strong">查询次数正常</div><div class="small muted">共 ' + t.scanCount + ' 次，未发现异常</div></div></div>' +
+              '<button class="btn btn-ghost btn-block mt-12" data-act="report" data-code="' + UI.esc(t.code) + '">发现可疑？上报线索</button>' +
+              '</div></section>') +
+          '<section class="card">' +
+            '<div class="card-head"><h2>这次查询</h2></div>' +
+            '<div class="card-body small muted">' +
+              '<p>查询人：' + UI.esc(me.name) + '（' + ROLE_LABEL[me.role] + '）</p>' +
+              '<p class="mt-8">查询时间：' + new Date().toLocaleString('zh-CN') + '</p>' +
+              '<p class="mt-8">本档案由合作社在出库时绑定，监管员可抽查核查。</p>' +
+            '</div>' +
+          '</section>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function reportFake(code) {
+    var m = UI.modal({
+      title: '上报假冒线索',
+      sub: '提交后由产业监管管理员核查，3 个工作日内反馈',
+      body:
+        '<div class="form-grid">' +
+          '<div class="field span-2"><label class="field-label">溯源码</label>' +
+            '<input class="input mono" id="fCode" value="' + UI.esc(code || '') + '"></div>' +
+          '<div class="field"><label class="field-label">问题类型</label>' +
+            '<select class="select" id="fType"><option>码不存在</option><option>包装与档案不符</option>' +
+            '<option>同一码被多次使用</option><option>其他</option></select></div>' +
+          '<div class="field"><label class="field-label">联系方式</label>' +
+            '<input class="input" id="fPhone" value="' + UI.esc(me.phone || '') + '"></div>' +
+          '<div class="field span-2"><label class="field-label">具体情况<em>*</em></label>' +
+            '<textarea class="textarea" id="fDesc" placeholder="购买渠道、包装外观、扫码结果等"></textarea></div>' +
+        '</div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="send">提交线索</button>'
+    });
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="send"]').addEventListener('click', function () {
+      var desc = m.q('#fDesc').value.trim();
+      if (!desc) return UI.toast('请描述具体情况');
+      API.reportFake({
+        code: m.q('#fCode').value.trim(),
+        reason: m.q('#fType').value + '：' + desc,
+        contact: m.q('#fPhone').value.trim()
+      }).then(function (res) {
+        m.close();
+        UI.toast(res.message || '线索已上报', 'success');
+      });
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act="report"]');
+    if (b) reportFake(b.getAttribute('data-code'));
+    var s = e.target.closest('[data-sample]');
+    if (s) {
+      UI.qs('#codeInput').value = s.getAttribute('data-sample');
+      search(s.getAttribute('data-sample'));
+    }
+  });
+
+  UI.qs('#queryBtn').addEventListener('click', function () { search(UI.qs('#codeInput').value); });
+  UI.qs('#codeInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') search(e.target.value);
+  });
+
+  API.listTraces().then(function (list) {
+    UI.qs('#samples').innerHTML = list.slice(0, 3).map(function (t) {
+      return '<span class="tag" data-sample="' + t.code + '" style="cursor:pointer">' + t.code + '</span> ';
+    }).join('');
+  });
+
+  var preset = UI.param('code');
+  if (preset) {
+    UI.qs('#codeInput').value = preset;
+    search(preset);
+  }
+})();
+</script>
+</body>
+</html>

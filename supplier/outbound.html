@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出库与物流 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>出库与包装记录</h1>
+          <p>出库时绑定装箱批次，录入发货车辆与运输节点，采购方即可实时跟踪</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="orders.html">订单列表</a>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>待出库订单</h2>
+              <span class="card-head-sub" id="waitSub"></span>
+            </div>
+            <div class="card-body card-body-tight" id="waitBox"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>出库记录</h2><span class="card-head-sub">按时间倒序</span></div>
+            <div class="card-body" id="logBox"></div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2>在途订单</h2></div>
+            <div class="card-body" id="transitBox"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>包装建议</h2></div>
+            <div class="card-body small soft">
+              <p>· 柑橘类建议 10kg / 箱，内衬防震网套；</p>
+              <p class="mt-8">· 出库单需绑定采摘批次编号，才能生成对应溯源码；</p>
+              <p class="mt-8">· 录入车牌与司机电话，便于采购方在途联系。</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'supplier', active: 'supplier/outbound.html', title: '出库与物流' });
+  if (!me) return;
+
+  var orders = [];
+  var harvests = [];
+
+  function render() {
+    var waiting = orders.filter(function (o) { return ['confirmed', 'preparing'].indexOf(o.status) >= 0; });
+    var transit = orders.filter(function (o) { return ['shipped', 'in_transit'].indexOf(o.status) >= 0; });
+
+    UI.qs('#waitSub').textContent = waiting.length + ' 笔待出库';
+    UI.qs('#waitBox').innerHTML = waiting.length ? UI.table({
+      head: ['订单号', '采购方', '商品', '状态', { text: '操作', align: 'right' }],
+      rows: waiting.map(function (o) {
+        return [
+          '<span class="mono">' + o.no + '</span>',
+          '<span class="soft">' + UI.esc(o.buyerOrg || o.buyerName) + '</span>',
+          '<span class="truncate" style="display:inline-block;max-width:200px">' + UI.esc(o.items[0].name) +
+            ' × ' + UI.money(o.items[0].qty) + o.items[0].unit + '</span>',
+          UI.statusBadge(ORDER_STATUS, o.status),
+          { cls: 'cell-actions', html: '<button class="btn btn-sm btn-primary" data-out="' + o.id + '">登记出库</button>' +
+            (o.status === 'confirmed' ? '<button class="btn btn-sm btn-secondary" data-prep="' + o.id + '">先备货</button>' : '') }
+        ];
+      })
+    }) : UI.empty('没有待出库的订单', 'package');
+
+    /* 出库记录：从订单物流节点里筛选出库相关 */
+    var logs = [];
+    orders.forEach(function (o) {
+      (o.logistics || []).forEach(function (l) {
+        if (['已出库', '运输中', '已签收'].indexOf(l.node) >= 0) {
+          logs.push({ orderNo: o.no, orderId: o.id, node: l.node, time: l.time, desc: l.desc });
+        }
+      });
+    });
+    logs.sort(function (a, b) { return a.time < b.time ? 1 : -1; });
+
+    UI.qs('#logBox').innerHTML = logs.length ? '<div class="timeline">' + logs.slice(0, 8).map(function (l, i) {
+      return '<div class="timeline-item ' + (i === 0 ? 'is-current' : 'is-done') + '">' +
+        '<div class="timeline-time">' + l.time + '</div>' +
+        '<div class="timeline-title">' + UI.esc(l.node) + ' · <span class="mono small">' + l.orderNo + '</span></div>' +
+        '<div class="timeline-desc">' + UI.esc(l.desc || '') + '</div></div>';
+    }).join('') + '</div>' : UI.empty('还没有出库记录', 'truck');
+
+    UI.qs('#transitBox').innerHTML = transit.length ? transit.map(function (o) {
+      return '<div class="todo">' +
+        '<span class="todo-ic is-warn">' + UI.icon('truck', 'i18') + '</span>' +
+        '<span class="todo-main"><strong class="mono">' + o.no + '</strong><span>' +
+          ORDER_STATUS[o.status].label + ' · ' + UI.esc(o.address) + '</span></span>' +
+        '<span class="todo-right"><button class="btn btn-text" data-next="' + o.id + '">录节点</button></span>' +
+      '</div>';
+    }).join('') : UI.empty('暂无在途订单', 'truck');
+  }
+
+  function load() {
+    API.listOrders({ supplierId: me.id }).then(function (list) { orders = list; render(); });
+  }
+
+  /* 登记出库 */
+  function openOutbound(orderId, isNext) {
+    var o = orders.filter(function (x) { return x.id === orderId; })[0];
+    if (!o) return;
+
+    var batchOpts = harvests.map(function (h) {
+      return '<option value="' + h.batch + '">' + h.batch + ' · ' + (h.plotName || '') + ' · ' +
+        UI.money(h.qty) + h.unit + '</option>';
+    }).join('');
+
+    var m = UI.modal({
+      title: isNext ? '录入物流节点' : '登记出库与包装',
+      sub: o.no + ' · ' + (o.buyerOrg || o.buyerName),
+      size: 'lg',
+      body: isNext
+        ? '<div class="form-grid">' +
+            '<div class="field"><label class="field-label">节点类型</label>' +
+              '<select class="select" id="nodeType"><option value="in_transit">运输中</option>' +
+              '<option value="received">已签收</option></select></div>' +
+            '<div class="field"><label class="field-label">车辆 / 司机</label>' +
+              '<input class="input" id="carNo" placeholder="如：琼A·8821F / 王师傅 138****"></div>' +
+            '<div class="field span-2"><label class="field-label">节点说明</label>' +
+              '<textarea class="textarea" id="nodeDesc" placeholder="如：澄迈 → 海口 冷链运输，车厢温度 4-6℃"></textarea></div>' +
+          '</div>'
+        : '<div class="form-grid">' +
+            '<div class="field"><label class="field-label">绑定装箱批次<em>*</em></label>' +
+              '<select class="select" id="batch">' + batchOpts + '</select>' +
+              '<span class="field-hint">批次决定生成哪一组溯源码</span></div>' +
+            '<div class="field"><label class="field-label">包装规格</label>' +
+              '<input class="input" id="packSpec" value="10kg / 箱，内衬网套"></div>' +
+            '<div class="field"><label class="field-label">装箱数量</label>' +
+              '<input class="input" id="packQty" inputmode="numeric" value="' + Math.ceil(o.items[0].qty / 20) + '"></div>' +
+            '<div class="field"><label class="field-label">承运车辆 / 司机</label>' +
+              '<input class="input" id="carNo2" placeholder="如：琼A·6607A / 李师傅"></div>' +
+            '<div class="field span-2"><label class="field-label">出库说明</label>' +
+              '<textarea class="textarea" id="outDesc" placeholder="出库仓、装车时间、温控要求等"></textarea></div>' +
+          '</div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="ok">' + (isNext ? '保存节点' : '确认出库') + '</button>'
+    });
+
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      btnBusy(m, true);
+      if (isNext) {
+        var node = m.q('#nodeType').value;
+        var desc = [m.q('#carNo').value.trim(), m.q('#nodeDesc').value.trim()].filter(Boolean).join(' · ');
+        API.addLogistics(orderId, node === 'received' ? '已签收' : '运输中', desc,
+          node === 'received' ? 'received' : 'in_transit').then(function () {
+          m.close();
+          UI.toast('物流节点已保存，采购方可同步看到', 'success');
+          load();
+        });
+      } else {
+        var batch = m.q('#batch').value;
+        var desc2 = '装箱批次 ' + batch + '，' + m.q('#packSpec').value + '，共 ' + m.q('#packQty').value + ' 箱';
+        var car = m.q('#carNo2').value.trim();
+        var outDesc = m.q('#outDesc').value.trim();
+        if (outDesc) desc2 += '；' + outDesc;
+        if (car) desc2 += '；承运 ' + car;
+        API.addLogistics(orderId, '已出库', desc2, 'shipped').then(function () {
+          m.close();
+          UI.toast('已登记出库，采购方可见物流轨迹', 'success');
+          load();
+        });
+      }
+    });
+  }
+
+  function btnBusy(m, busy) {
+    var b = m.q('[data-act="ok"]');
+    b.disabled = busy;
+    b.textContent = busy ? '提交中…' : b.textContent;
+  }
+
+  UI.qs('#waitBox').addEventListener('click', function (e) {
+    var out = e.target.closest('[data-out]');
+    var prep = e.target.closest('[data-prep]');
+    if (out) openOutbound(out.getAttribute('data-out'), false);
+    if (prep) {
+      API.updateOrderStatus(prep.getAttribute('data-prep'), 'preparing', '开始备货').then(function () {
+        UI.toast('已进入备货', 'success');
+        load();
+      });
+    }
+  });
+
+  UI.qs('#transitBox').addEventListener('click', function (e) {
+    var n = e.target.closest('[data-next]');
+    if (n) openOutbound(n.getAttribute('data-next'), true);
+  });
+
+  Promise.all([API.listOrders({ supplierId: me.id }), API.listHarvests()]).then(function (res) {
+    orders = res[0];
+    harvests = res[1];
+    render();
+    if (UI.param('id')) openOutbound(UI.param('id'), false);
+  }).catch(function () { UI.toast('数据加载失败', 'error'); });
+})();
+</script>
+</body>
+</html>

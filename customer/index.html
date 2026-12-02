@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>采购方工作台 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>采购方工作台</h1>
+          <p id="pageSub">正在加载…</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="goods.html">逛货源市场</a>
+          <a class="btn btn-primary" href="order-list.html">我的订单</a>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <div class="split mb-16">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>待办事项</h2>
+              <span class="card-head-sub" id="todoSub"></span>
+              <div class="card-head-actions">
+                <a class="btn btn-text" href="order-list.html">全部订单 →</a>
+              </div>
+            </div>
+            <div class="card-body" id="todoBox"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>最近订单</h2>
+              <div class="card-head-actions">
+                <a class="btn btn-text" href="order-list.html">查看全部 →</a>
+              </div>
+            </div>
+            <div class="card-body card-body-tight" id="recentBox"></div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>消息通知</h2>
+              <div class="card-head-actions">
+                <a class="btn btn-text" href="../message.html">全部 →</a>
+              </div>
+            </div>
+            <div class="card-body" id="msgBox"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>快捷操作</h2></div>
+            <div class="card-body">
+              <div class="stack" style="gap:10px">
+                <a class="btn btn-secondary btn-block" href="goods.html">浏览货源并下单</a>
+                <a class="btn btn-secondary btn-block" href="logistics.html">跟踪在途订单</a>
+                <a class="btn btn-secondary btn-block" href="trace.html">扫码查询溯源</a>
+                <a class="btn btn-secondary btn-block" href="aftersale.html">提交质量问题</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>当季推荐货源</h2>
+          <span class="card-head-sub">合作社统一供货，支持溯源</span>
+          <div class="card-head-actions">
+            <a class="btn btn-text" href="goods.html">进入市场 →</a>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="p-grid" id="goodsBox"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({
+    scope: 'buyer',
+    active: 'customer/index.html',
+    title: '采购方工作台'
+  });
+  if (!me) return;
+
+  var curMonth = (function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);
+  })();
+
+  UI.qs('#pageSub').textContent = me.org + ' · ' + ROLE_LABEL[me.role];
+
+  /* ---------- 指标卡 ---------- */
+  function statCard(iconName, tone, value, unit, label) {
+    return '<div class="stat-card">' +
+      '<div class="stat-top">' +
+        '<span class="stat-icon" style="' + (tone || '') + '">' + UI.icon(iconName, 'i18') + '</span>' +
+      '</div>' +
+      '<div class="stat-value">' + value + (unit ? '<small>' + unit + '</small>' : '') + '</div>' +
+      '<div class="stat-label">' + label + '</div>' +
+    '</div>';
+  }
+
+  Promise.all([
+    API.listOrders({ buyerId: me.id }),
+    API.listTickets({ buyerId: me.id }),
+    API.listMessages('buyer'),
+    API.listGoods({ status: 'on' })
+  ]).then(function (res) {
+    var orders = res[0], tickets = res[1], msgs = res[2], goods = res[3];
+
+    var pending = orders.filter(function (o) { return o.status === 'pending_confirm'; });
+    var transit = orders.filter(function (o) { return o.status === 'shipped' || o.status === 'in_transit'; });
+    var monthAmount = UI.sum(orders.filter(function (o) { return o.createdAt.slice(0, 7) === curMonth; }), function (o) { return o.amount; });
+    var openTickets = tickets.filter(function (t) { return t.status === 'open' || t.status === 'processing' || t.status === 'overdue'; });
+
+    /* 指标 */
+    UI.qs('#stats').innerHTML =
+      statCard('clipboard-list', '', pending.length, '笔', '待确认订单') +
+      statCard('truck', '', transit.length, '笔', '在途 / 待收货') +
+      statCard('coins', '', '¥' + UI.money(monthAmount), '', '本月采购额') +
+      statCard('headset', '', openTickets.length, '个', '处理中售后');
+
+    /* 待办 */
+    var todos = [];
+    if (pending.length) {
+      todos.push({
+        icon: 'clipboard-list', tone: '',
+        title: pending.length + ' 笔订单待合作社确认',
+        desc: pending.map(function (o) { return o.no; }).join('、'),
+        href: 'order-list.html'
+      });
+    }
+    if (transit.length) {
+      todos.push({
+        icon: 'truck', tone: 'is-warn',
+        title: transit.length + ' 笔订单正在运输',
+        desc: '最近一单：' + transit[0].no,
+        href: 'logistics.html'
+      });
+    }
+    openTickets.forEach(function (t) {
+      todos.push({
+        icon: 'headset', tone: t.status === 'overdue' ? 'is-danger' : 'is-warn',
+        title: '售后工单：' + t.type,
+        desc: t.desc,
+        href: 'aftersale.html'
+      });
+    });
+    if (!todos.length) {
+      todos.push({ icon: 'check', tone: '', title: '暂无待办', desc: '所有订单都在正常流转中', href: 'goods.html' });
+    }
+
+    UI.qs('#todoSub').textContent = todos.length ? todos.length + ' 项待处理' : '';
+    UI.qs('#todoBox').innerHTML = todos.slice(0, 4).map(function (t) {
+      return '<a class="todo" href="' + t.href + '">' +
+        '<span class="todo-ic ' + t.tone + '">' + UI.icon(t.icon, 'i18') + '</span>' +
+        '<span class="todo-main"><strong>' + UI.esc(t.title) + '</strong><span>' + UI.esc(t.desc) + '</span></span>' +
+        '<span class="todo-right">' + UI.icon('chevron', 'i16') + '</span>' +
+      '</a>';
+    }).join('');
+
+    /* 最近订单 */
+    var recent = orders.slice(0, 5);
+    UI.qs('#recentBox').innerHTML = recent.length ? UI.table({
+      head: ['订单号', '商品', { text: '金额', align: 'right' }, '状态', '下单时间', { text: '操作', align: 'right' }],
+      rows: recent.map(function (o) {
+        var first = o.items[0];
+        var more = o.items.length > 1 ? ' 等 ' + o.items.length + ' 项' : '';
+        return [
+          '<a class="mono" href="order-detail.html?id=' + o.id + '">' + o.no + '</a>',
+          '<span class="truncate" style="display:inline-block;max-width:210px">' + UI.esc(first.name) + more + '</span>',
+          { cls: 'num price', html: UI.money(o.amount) },
+          UI.statusBadge(ORDER_STATUS, o.status),
+          '<span class="muted">' + o.createdAt.slice(5, 16) + '</span>',
+          { cls: 'cell-actions', html: '<a class="btn btn-text" href="order-detail.html?id=' + o.id + '">详情</a>' }
+        ];
+      })
+    }) : UI.empty('还没有订单', 'clipboard-list');
+
+    /* 消息 */
+    var unread = msgs.filter(function (m) { return !m.read; });
+    UI.qs('#msgBox').innerHTML = msgs.slice(0, 4).map(function (m) {
+      return '<div class="todo">' +
+        '<span class="todo-ic ' + (m.read ? '' : 'is-warn') + '">' + UI.icon('bell', 'i18') + '</span>' +
+        '<span class="todo-main"><strong>' + UI.esc(m.title) + '</strong><span>' + UI.esc(m.body) + '</span></span>' +
+        '<span class="todo-right muted small">' + m.time.slice(5, 16) + '</span>' +
+      '</div>';
+    }).join('') || UI.empty('暂无消息', 'bell');
+
+    /* 推荐货源 */
+    UI.qs('#goodsBox').innerHTML = goods.slice(0, 4).map(UI.goodsCard).join('');
+  }).catch(function (err) {
+    console.error(err);
+    UI.toast('数据加载失败：' + (err.message || err), 'error');
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>溯源档案核查 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>溯源档案核查</h1>
+          <p>抽查溯源码档案是否完整（地块 → 农事 → 采摘 → 检测），发现异常可标记存疑</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="warning.html">异常预警</a>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <section class="card">
+        <div class="card-head"><h2>溯源码档案</h2><span class="card-head-sub" id="listSub"></span></div>
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'regulator', active: 'regulator/trace-audit.html', title: '溯源档案核查' });
+  if (!me) return;
+
+  var traces = [];
+
+  function stat(icon, value, label) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon">' + UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  function render() {
+    UI.qs('#stats').innerHTML =
+      stat('qr-code', traces.length, '建档溯源码') +
+      stat('scan', UI.money(UI.sum(traces, function (t) { return t.scanCount; })), '累计扫码') +
+      stat('alert-triangle', traces.filter(function (t) { return t.scanCount >= 20; }).length, '高频查询（重点核查）') +
+      stat('check', traces.filter(function (t) { return (t.events || []).length >= 3; }).length, '档案完整');
+
+    UI.qs('#listSub').textContent = traces.length + ' 枚';
+    UI.qs('#listBox').innerHTML = traces.length ? UI.table({
+      head: ['溯源码', '商品', '批次', '地块', { text: '档案节点', align: 'right' }, { text: '扫码次数', align: 'right' }, { text: '操作', align: 'right' }],
+      rows: traces.map(function (t) {
+        return [
+          '<span class="mono strong">' + t.code + '</span>',
+          '<span class="small">' + UI.esc(t.goodsName || '-') + '</span>',
+          '<span class="mono small">' + t.batch + '</span>',
+          '<span class="small soft">' + UI.esc(t.plotName || '-') + '</span>',
+          { cls: 'num', html: (t.events || []).length + ' 个' },
+          { cls: 'num' + (t.scanCount >= 20 ? ' warn-text' : ' muted'), html: UI.money(t.scanCount) },
+          { cls: 'cell-actions', html:
+            '<button class="btn btn-text" data-check="' + t.code + '">核查档案</button>' +
+            '<button class="btn btn-text danger-text" data-suspect="' + t.code + '">标记存疑</button>' }
+        ];
+      })
+    }) : UI.empty('还没有溯源码', 'qr-code');
+  }
+
+  function openCheck(code) {
+    API.getTrace(code).then(function (t) {
+      var m = UI.modal({
+        title: '档案核查 · ' + t.code,
+        sub: (t.goods.name || '') + ' · 批次 ' + t.batch,
+        size: 'lg',
+        body:
+          '<div class="kv mb-16">' +
+            '<div class="kv-item"><div class="kv-label">供货主体</div><div class="kv-value">' + UI.esc(t.coopName || '-') + '</div></div>' +
+            '<div class="kv-item"><div class="kv-label">种植地块</div><div class="kv-value is-soft">' + UI.esc(t.plot.name || '-') + '</div></div>' +
+            '<div class="kv-item"><div class="kv-label">地块面积 / 品种</div><div class="kv-value is-soft">' +
+              (t.plot.area || '-') + ' 亩 · ' + UI.esc(t.plot.variety || '-') + '</div></div>' +
+            '<div class="kv-item"><div class="kv-label">采摘批次</div><div class="kv-value mono">' +
+              UI.esc(t.harvest.batch || t.batch) + '</div></div>' +
+            '<div class="kv-item"><div class="kv-label">质检结论</div><div class="kv-value is-soft">' +
+              UI.esc(t.harvest.quality || '未记录') + '</div></div>' +
+            '<div class="kv-item"><div class="kv-label">扫码次数</div><div class="kv-value">' + t.scanCount + ' 次</div></div>' +
+          '</div>' +
+          '<div class="section-title">档案时间线</div>' +
+          '<div class="timeline">' + (t.events || []).map(function (e, i) {
+            return '<div class="timeline-item ' + (i === 0 ? 'is-current' : 'is-done') + '">' +
+              '<div class="timeline-time">' + e.time + '</div>' +
+              '<div class="timeline-title">' + UI.esc(e.title) + '</div>' +
+              '<div class="timeline-desc">' + UI.esc(e.desc) + '</div></div>';
+          }).join('') + '</div>' +
+          '<div class="quote mt-16"><strong>核查要点：</strong>地块信息与采摘批次是否对应；农事记录是否有用药记录；检测项是否含农残、糖度。</div>',
+        foot: '<button class="btn btn-secondary" data-act="close">关闭</button>' +
+              '<button class="btn btn-primary" data-act="pass">核查合规</button>'
+      });
+      m.q('[data-act="close"]').addEventListener('click', m.close);
+      m.q('[data-act="pass"]').addEventListener('click', function () {
+        m.close();
+        UI.toast('已记录核查结论：档案合规', 'success');
+      });
+    }).catch(function (err) {
+      UI.toast(err.message || '查不到该溯源码', 'error');
+    });
+  }
+
+  function markSuspect(code) {
+    var m = UI.modal({
+      title: '标记存疑 / 上报线索',
+      sub: '溯源码 ' + code,
+      size: 'sm',
+      body: '<div class="field"><label class="field-label">问题描述<em>*</em></label>' +
+        '<textarea class="textarea" id="why" placeholder="如：同码被多个地区扫码，疑似复制标签"></textarea></div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-danger" data-act="ok">提交线索</button>'
+    });
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      var why = m.q('#why').value.trim();
+      if (!why) return UI.toast('请填写问题描述');
+      API.reportFake({ code: code, reason: why }).then(function () {
+        m.close(); UI.toast('线索已记录，可在异常预警中跟进', 'success');
+      });
+    });
+  }
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-check]');
+    var s = e.target.closest('[data-suspect]');
+    if (c) openCheck(c.getAttribute('data-check'));
+    if (s) markSuspect(s.getAttribute('data-suspect'));
+  });
+
+  API.listTraces().then(function (list) { traces = list; render(); });
+})();
+</script>
+</body>
+</html>

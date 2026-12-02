@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 益智仁</title>
+<link rel="icon" href="assets/icons/favicon.svg">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+
+<div class="auth">
+
+  <!-- 左侧：品牌与价值说明 -->
+  <section class="auth-visual">
+    <div class="auth-logo">
+      <span class="auth-logo-mark">
+        <svg class="icon i20" aria-hidden="true"><use href="#i-leaf"></use></svg>
+      </span>
+      <div>
+        <strong>益智仁</strong>
+        <span>农产品供应链协同平台</span>
+      </div>
+    </div>
+
+    <div class="auth-pitch">
+      <h1>从果园到餐桌，<br>每一个环节都<em>可查、可信、可追</em></h1>
+      <p>面向农户、合作社、采购商与产业监管部门的产销协同平台：货源发布、订单交易、仓储物流、生产档案、一码溯源、产业看板，一条链路打通。</p>
+
+      <div class="auth-points">
+        <div class="auth-point">
+          <span class="ic"><svg class="icon i16" aria-hidden="true"><use href="#i-qr-code"></use></svg></span>
+          <div><strong>一码溯源</strong><span>批次绑定地块、农事、采摘、物流全过程</span></div>
+        </div>
+        <div class="auth-point">
+          <span class="ic"><svg class="icon i16" aria-hidden="true"><use href="#i-truck"></use></svg></span>
+          <div><strong>订单全程可视</strong><span>下单、接单、出库、运输、签收节点留痕</span></div>
+        </div>
+        <div class="auth-point">
+          <span class="ic"><svg class="icon i16" aria-hidden="true"><use href="#i-chart"></use></svg></span>
+          <div><strong>产业数据监管</strong><span>产销看板、销售流向、异常预警与报表导出</span></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="auth-foot-note">计算机设计大赛参赛作品 · 前端演示版（数据保存在本机浏览器）</p>
+  </section>
+
+  <!-- 右侧：表单 -->
+  <section class="auth-panel">
+    <div class="auth-card">
+
+      <div class="auth-tabs">
+        <button class="auth-tab is-active" data-tab="login" type="button">账号登录</button>
+        <button class="auth-tab" data-tab="register" type="button">注册入驻</button>
+      </div>
+
+      <!-- 登录 -->
+      <div id="paneLogin">
+        <h2 class="auth-title">欢迎回来</h2>
+        <p class="auth-desc">使用已通过资质审核的账号登录，进入对应工作台。</p>
+
+        <form class="auth-form" id="loginForm" novalidate>
+          <div id="loginAlert" class="auth-alert" hidden></div>
+
+          <div class="field">
+            <label class="field-label" for="account">登录账号</label>
+            <input class="input" id="account" name="account" autocomplete="username"
+                   placeholder="例如 buyer1 / coop1 / gov1" required>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="pwd">密码</label>
+            <input class="input" id="pwd" name="pwd" type="password"
+                   autocomplete="current-password" placeholder="演示密码 123456" required>
+          </div>
+
+          <button class="btn btn-primary btn-lg btn-block" type="submit" id="loginBtn">进入工作台</button>
+        </form>
+
+        <div class="demo-box">
+          <div class="demo-box-head">
+            <svg class="icon i16" aria-hidden="true"><use href="#i-users"></use></svg>
+            <strong>演示账号（点一下直接登录）</strong>
+            <span class="badge badge-muted">密码均为 123456</span>
+          </div>
+          <div class="demo-chips" id="demoChips"></div>
+        </div>
+
+        <p class="auth-switch">还没有账号？<a href="#" data-tab="register">提交入驻资质 →</a></p>
+      </div>
+
+      <!-- 注册 -->
+      <div id="paneRegister" hidden>
+        <h2 class="auth-title">注册入驻</h2>
+        <p class="auth-desc">按主体类型提交账号与资质，审核通过后即可登录使用。</p>
+
+        <form class="auth-form" id="regForm" novalidate>
+          <div id="regAlert" class="auth-alert" hidden></div>
+
+          <div class="field">
+            <label class="field-label" for="role">主体类型<em>*</em></label>
+            <select class="select" id="role" name="role">
+              <option value="buyer_individual">个人买家</option>
+              <option value="buyer_small">小规模商家</option>
+              <option value="buyer_large">大规模经销商</option>
+              <option value="buyer_group">公司团购客户</option>
+              <option value="farmer">农户</option>
+              <option value="coop">农业合作社</option>
+            </select>
+            <span class="field-hint">监管员与超级管理员由平台分配，不开放自助注册。</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label class="field-label" for="regName">姓名 / 联系人<em>*</em></label>
+              <input class="input" id="regName" name="name" placeholder="如：符明昌" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="regPhone">手机号<em>*</em></label>
+              <input class="input" id="regPhone" name="phone" inputmode="numeric"
+                     placeholder="11 位手机号" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regOrg" id="orgLabel">主体名称<em>*</em></label>
+            <input class="input" id="regOrg" name="org" placeholder="如：澄迈福山福橙种植专业合作社" required>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regRegion">所在地区<em>*</em></label>
+            <input class="input" id="regRegion" name="region" placeholder="如：海南省 澄迈县 福山镇" required>
+          </div>
+
+          <div class="auth-section-title">账号信息</div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label class="field-label" for="regAccount">登录账号<em>*</em></label>
+              <input class="input" id="regAccount" name="account" placeholder="4-16 位字母或数字" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="regPwd">设置密码<em>*</em></label>
+              <input class="input" id="regPwd" name="pwd" type="password" placeholder="至少 6 位" required>
+            </div>
+          </div>
+
+          <div class="auth-section-title">资质材料</div>
+
+          <div class="field">
+            <label class="field-label" for="regLicense">营业执照 / 备案编号<em>*</em></label>
+            <input class="input" id="regLicense" name="license" placeholder="如：营业执照 JX-91360782-2026" required>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regCert">质量认证编号</label>
+            <input class="input" id="regCert" name="cert" placeholder="如：绿色食品认证 NO.2026-1182（选填）">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="regScale">生产经营规模</label>
+            <textarea class="textarea" id="regScale" name="scale"
+                      placeholder="如：种植面积 320 亩，年产福橙 480 吨（选填，审核时会参考）"></textarea>
+          </div>
+
+          <button class="btn btn-primary btn-lg btn-block" type="submit" id="regBtn">提交入驻申请</button>
+        </form>
+
+        <p class="auth-switch">已有账号？<a href="#" data-tab="login">返回登录 →</a></p>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<script src="js/sprite.js"></script>
+<script src="js/data.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(function () {
+  UI.mountSprite();
+
+  var loginForm = UI.qs('#loginForm');
+  var regForm = UI.qs('#regForm');
+  var loginAlert = UI.qs('#loginAlert');
+  var regAlert = UI.qs('#regAlert');
+
+  /* ---------- 页签切换 ---------- */
+  function showPane(name) {
+    UI.qsa('.auth-tab').forEach(function (t) {
+      t.classList.toggle('is-active', t.getAttribute('data-tab') === name);
+    });
+    UI.qs('#paneLogin').hidden = name !== 'login';
+    UI.qs('#paneRegister').hidden = name !== 'register';
+    hideAlerts();
+  }
+  function hideAlerts() {
+    loginAlert.hidden = true;
+    regAlert.hidden = true;
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab]');
+    if (!t) return;
+    e.preventDefault();
+    showPane(t.getAttribute('data-tab'));
+  });
+
+  function alertIn(box, msg) {
+    box.innerHTML = UI.icon('alert-triangle', 'i16') + '<span>' + UI.esc(msg) + '</span>';
+    box.hidden = false;
+  }
+
+  /* ---------- 演示账号 ---------- */
+  var DEMO = [
+    { account: 'buyer1', dot: 'dot-success', text: '个人买家' },
+    { account: 'buyer2', dot: 'dot-success', text: '小规模商家' },
+    { account: 'buyer3', dot: 'dot-success', text: '大规模经销商' },
+    { account: 'buyer4', dot: 'dot-success', text: '公司团购' },
+    { account: 'farmer1', dot: 'dot-warn', text: '农户' },
+    { account: 'coop1', dot: 'dot-warn', text: '农业合作社' },
+    { account: 'gov1', dot: 'dot-danger', text: '产业监管' },
+    { account: 'admin1', dot: 'dot-muted', text: '超级管理员' }
+  ];
+  UI.qs('#demoChips').innerHTML = DEMO.map(function (d) {
+    return '<button class="demo-chip" type="button" data-account="' + d.account + '">' +
+           '<span class="dot ' + d.dot + '"></span>' + d.text +
+           '<span class="mono muted" style="font-size:11px">' + d.account + '</span></button>';
+  }).join('');
+
+  UI.qs('#demoChips').addEventListener('click', function (e) {
+    var chip = e.target.closest('[data-account]');
+    if (!chip) return;
+    UI.qs('#account').value = chip.getAttribute('data-account');
+    UI.qs('#pwd').value = '123456';
+    loginForm.dispatchEvent(new Event('submit', { cancelable: true }));
+  });
+
+  /* ---------- 登录提交 ---------- */
+  loginForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    hideAlerts();
+    var account = UI.qs('#account').value.trim();
+    var pwd = UI.qs('#pwd').value;
+
+    if (!account || !pwd) {
+      alertIn(loginAlert, '请填写账号和密码');
+      return;
+    }
+
+    var btn = UI.qs('#loginBtn');
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+
+    Auth.login(account, pwd).then(function (user) {
+      UI.toast('登录成功，正在进入工作台', 'success');
+      window.setTimeout(function () { window.location.href = Auth.home(user); }, 500);
+    }).catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = '进入工作台';
+      alertIn(loginAlert, (err && err.message) || '登录失败，请稍后重试');
+    });
+  });
+
+  /* ---------- 注册提交 ---------- */
+  var roleEl = UI.qs('#role');
+  function syncOrgLabel() {
+    var orgRequired = roleEl.value !== 'buyer_individual';
+    UI.qs('#orgLabel').innerHTML = orgRequired
+      ? '主体名称<em>*</em>'
+      : '主体名称（个人可不填）';
+    UI.qs('#regOrg').placeholder = orgRequired
+      ? '如：澄迈福山福橙种植专业合作社'
+      : '个人买家可留空';
+  }
+  roleEl.addEventListener('change', syncOrgLabel);
+  syncOrgLabel();
+
+  regForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    hideAlerts();
+
+    var v = {
+      role: roleEl.value,
+      name: UI.qs('#regName').value.trim(),
+      phone: UI.qs('#regPhone').value.trim(),
+      org: UI.qs('#regOrg').value.trim(),
+      region: UI.qs('#regRegion').value.trim(),
+      account: UI.qs('#regAccount').value.trim(),
+      pwd: UI.qs('#regPwd').value,
+      license: UI.qs('#regLicense').value.trim(),
+      cert: UI.qs('#regCert').value.trim(),
+      scale: UI.qs('#regScale').value.trim()
+    };
+
+    if (!v.name) return alertIn(regAlert, '请填写姓名或联系人');
+    if (!/^1\d{10}$/.test(v.phone)) return alertIn(regAlert, '手机号需为 11 位数字');
+    if (v.role !== 'buyer_individual' && !v.org) return alertIn(regAlert, '请填写主体名称');
+    if (!v.region) return alertIn(regAlert, '请填写所在地区');
+    if (!/^[A-Za-z0-9_]{4,16}$/.test(v.account)) return alertIn(regAlert, '登录账号需为 4-16 位字母、数字或下划线');
+    if (v.pwd.length < 6) return alertIn(regAlert, '密码至少 6 位');
+    if (!v.license) return alertIn(regAlert, '请填写营业执照或备案编号');
+
+    var btn = UI.qs('#regBtn');
+    btn.disabled = true;
+    btn.textContent = '提交中…';
+
+    API.register({
+      account: v.account, pwd: v.pwd, name: v.name, role: v.role,
+      org: v.org, phone: v.phone, region: v.region,
+      qual: { license: v.license, cert: v.cert, scale: v.scale }
+    }).then(function () {
+      UI.toast('提交成功，资质审核通过后即可登录', 'success');
+      btn.disabled = false;
+      btn.textContent = '提交入驻申请';
+      UI.qs('#account').value = v.account;
+      UI.qs('#pwd').value = v.pwd;
+      window.setTimeout(function () { showPane('login'); }, 600);
+    }).catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = '提交入驻申请';
+      alertIn(regAlert, (err && err.message) || '提交失败，请稍后重试');
+    });
+  });
+
+  /* 已登录直接进工作台 */
+  var me = Auth.user();
+  if (me) window.location.replace(Auth.home(me));
+})();
+</script>
+</body>
+</html>

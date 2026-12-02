@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的订单 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>我的订单</h1>
+          <p id="pageSub">正在加载…</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-primary" href="goods.html">继续下单</a>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="all">全部</button>
+        <button class="tab" data-key="pending_confirm">待确认</button>
+        <button class="tab" data-key="running">进行中</button>
+        <button class="tab" data-key="done">已完成</button>
+        <button class="tab" data-key="closed">已关闭</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input class="input" id="kw" placeholder="搜订单号">
+        </div>
+        <div class="toolbar-right">
+          <span class="small muted" id="countTip"></span>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'buyer', active: 'customer/order-list.html', title: '我的订单' });
+  if (!me) return;
+
+  var orders = [];
+  var state = { tab: 'all', kw: '' };
+  var GROUPS = {
+    all: function () { return true; },
+    pending_confirm: function (o) { return o.status === 'pending_confirm'; },
+    running: function (o) { return ['confirmed', 'preparing', 'shipped', 'in_transit', 'received'].indexOf(o.status) >= 0; },
+    done: function (o) { return o.status === 'completed'; },
+    closed: function (o) { return o.status === 'rejected' || o.status === 'cancelled'; }
+  };
+
+  function actions(o) {
+    var html = '<a class="btn btn-text" href="order-detail.html?id=' + o.id + '">详情</a>';
+    if (o.status === 'in_transit' || o.status === 'shipped') {
+      html += '<a class="btn btn-text" href="logistics.html?id=' + o.id + '">物流</a>';
+    }
+    if (o.status === 'received') {
+      html += '<button class="btn btn-text" data-receive="' + o.id + '">确认收货</button>';
+    }
+    if (o.status === 'completed' || o.status === 'received') {
+      html += '<a class="btn btn-text" href="aftersale.html?order=' + o.id + '">售后</a>';
+    }
+    return html;
+  }
+
+  function render() {
+    var list = orders.filter(GROUPS[state.tab] || GROUPS.all);
+    if (state.kw) list = list.filter(function (o) { return o.no.toLowerCase().indexOf(state.kw.toLowerCase()) >= 0; });
+
+    UI.qs('#countTip').textContent = '共 ' + list.length + ' 笔';
+
+    UI.qs('#listBox').innerHTML = list.length ? UI.table({
+      head: ['订单号', '商品', { text: '金额', align: 'right' }, '状态', '下单时间', { text: '操作', align: 'right' }],
+      rows: list.map(function (o) {
+        var first = o.items[0];
+        var more = o.items.length > 1 ? ' 等 ' + o.items.length + ' 项' : '';
+        return [
+          '<span class="mono">' + o.no + '</span>',
+          '<span class="truncate" style="display:inline-block;max-width:230px">' + UI.esc(first.name) + more + '</span>',
+          { cls: 'num price', html: UI.money(o.amount) },
+          UI.statusBadge(ORDER_STATUS, o.status),
+          '<span class="muted">' + o.createdAt.slice(5, 16) + '</span>',
+          { cls: 'cell-actions', html: actions(o) }
+        ];
+      })
+    }) : UI.empty('这个分类下还没有订单', 'clipboard-list');
+  }
+
+  API.listOrders({ buyerId: me.id }).then(function (list) {
+    orders = list;
+    UI.qs('#pageSub').textContent = '共 ' + list.length + ' 笔订单 · 累计采购 ¥' +
+      UI.money(UI.sum(list.filter(function (o) { return o.status !== 'rejected'; }), function (o) { return o.amount; }));
+    render();
+  }).catch(function (err) {
+    UI.toast('订单加载失败：' + (err.message || err), 'error');
+  });
+
+  UI.bindTabs(UI.qs('#tabs'), function (key) { state.tab = key; render(); });
+  UI.qs('#kw').addEventListener('input', UI.debounce(function (e) {
+    state.kw = e.target.value.trim();
+    render();
+  }, 220));
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-receive]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-receive');
+    UI.confirm({
+      title: '确认收货',
+      text: '确认已收到货物？确认后订单进入已完成状态，可发起售后。',
+      okText: '确认收货'
+    }).then(function (ok) {
+      if (!ok) return;
+      API.updateOrderStatus(id, 'completed', '采购方确认收货').then(function () {
+        UI.toast('已确认收货', 'success');
+        API.listOrders({ buyerId: me.id }).then(function (list) { orders = list; render(); });
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

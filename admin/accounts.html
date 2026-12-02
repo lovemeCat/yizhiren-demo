@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>账号与基础数据 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>账号与基础数据维护</h1>
+          <p>启用/停用账号、核对主体信息、查看入驻资质。资质审核由产业监管员完成。</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-secondary" id="resetBtn">重置演示数据</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input class="input" id="kw" placeholder="搜姓名、主体、账号">
+        </div>
+        <select class="select" id="roleSel"><option value="">全部角色</option></select>
+        <select class="select" id="statusSel">
+          <option value="">全部状态</option>
+          <option value="active">启用中</option>
+          <option value="disabled">已停用</option>
+          <option value="pending">待审核</option>
+        </select>
+      </div>
+
+      <section class="card">
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'admin', active: 'admin/accounts.html', title: '账号与基础数据' });
+  if (!me) return;
+
+  var users = [];
+  var state = { kw: '', role: '', status: '' };
+
+  function statusCell(u) {
+    if (u.status === 'disabled') return '<span class="badge badge-danger">已停用</span>';
+    if (u.audit === 'pending') return '<span class="badge badge-warn">待审核</span>';
+    if (u.audit === 'rejected') return '<span class="badge badge-danger">已驳回</span>';
+    return '<span class="badge badge-success">启用中</span>';
+  }
+
+  function render() {
+    var list = users.filter(function (u) {
+      if (state.role && u.role !== state.role) return false;
+      if (state.status === 'pending') { if (u.audit !== 'pending') return false; }
+      else if (state.status) { if (u.status !== state.status || u.audit === 'pending') return false; }
+      if (state.kw) {
+        var k = state.kw.toLowerCase();
+        if ((u.name + u.org + u.account).toLowerCase().indexOf(k) < 0) return false;
+      }
+      return true;
+    });
+
+    UI.qs('#listBox').innerHTML = UI.table({
+      head: ['账号 / 主体', '角色', '所在地区', '联系方式', '状态', '注册时间', { text: '操作', align: 'right' }],
+      rows: list.map(function (u) {
+        return [
+          '<div class="cell-media"><span class="avatar">' + UI.esc(u.name.slice(0, 1)) + '</span>' +
+            '<div><strong>' + UI.esc(u.name) + '</strong><span class="mono">' + UI.esc(u.account) + ' · ' + UI.esc(u.org || '个人') + '</span></div></div>',
+          '<span class="tag">' + ROLE_LABEL[u.role] + '</span>',
+          '<span class="small soft">' + UI.esc(u.region || '-') + '</span>',
+          '<span class="small mono">' + UI.esc(u.phone || '-') + '</span>',
+          statusCell(u),
+          '<span class="muted small">' + u.createdAt.slice(0, 10) + '</span>',
+          { cls: 'cell-actions', html:
+            '<button class="btn btn-text" data-view="' + u.id + '">查看</button>' +
+            '<button class="btn btn-text" data-toggle="' + u.id + '">' + (u.status === 'disabled' ? '启用' : '停用') + '</button>'
+          }
+        ];
+      })
+    });
+  }
+
+  function load() {
+    API.listUsers().then(function (list) {
+      users = list;
+      UI.qs('#stats').innerHTML =
+        stat('users', users.length, '平台账号总数') +
+        stat('badge', users.filter(function (u) { return u.audit === 'approved'; }).length, '已通过资质') +
+        stat('alert-triangle', users.filter(function (u) { return u.audit === 'pending'; }).length, '待审核') +
+        stat('x', users.filter(function (u) { return u.status === 'disabled'; }).length, '已停用');
+      render();
+    });
+  }
+
+  function stat(icon, value, label) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon">' + UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  API.listUsers().then(function (list) {
+    var roles = [];
+    list.forEach(function (u) { if (roles.indexOf(u.role) < 0) roles.push(u.role); });
+    UI.qs('#roleSel').innerHTML = '<option value="">全部角色</option>' +
+      roles.map(function (r) { return '<option value="' + r + '">' + ROLE_LABEL[r] + '</option>'; }).join('');
+    load();
+  });
+
+  UI.qs('#kw').addEventListener('input', UI.debounce(function (e) { state.kw = e.target.value.trim(); render(); }, 200));
+  UI.qs('#roleSel').addEventListener('change', function (e) { state.role = e.target.value; render(); });
+  UI.qs('#statusSel').addEventListener('change', function (e) { state.status = e.target.value; render(); });
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var v = e.target.closest('[data-view]');
+    var t = e.target.closest('[data-toggle]');
+
+    if (v) {
+      var u = users.filter(function (x) { return x.id === v.getAttribute('data-view'); })[0];
+      UI.modal({
+        title: u.name + ' · ' + ROLE_LABEL[u.role],
+        sub: u.org,
+        body: '<div class="kv">' +
+          '<div class="kv-item"><div class="kv-label">登录账号</div><div class="kv-value mono">' + UI.esc(u.account) + '</div></div>' +
+          '<div class="kv-item"><div class="kv-label">手机号</div><div class="kv-value">' + UI.esc(u.phone) + '</div></div>' +
+          '<div class="kv-item"><div class="kv-label">所在地区</div><div class="kv-value is-soft">' + UI.esc(u.region) + '</div></div>' +
+          '<div class="kv-item"><div class="kv-label">注册时间</div><div class="kv-value is-soft">' + u.createdAt + '</div></div>' +
+          (u.qual ? '<div class="kv-item" style="grid-column:1/-1"><div class="kv-label">资质材料</div>' +
+            '<div class="kv-value is-soft">' + UI.esc(u.qual.license || '-') + '<br>' +
+            UI.esc(u.qual.cert || '无认证') + '<br>' + UI.esc(u.qual.scale || '') + '</div></div>' : '') +
+          '</div>',
+        foot: '<button class="btn btn-secondary" data-close>关闭</button>'
+      }).el.querySelector('[data-close]').addEventListener('click', function () {
+        document.querySelector('.modal-mask').remove();
+        document.body.classList.remove('modal-open');
+      });
+    }
+
+    if (t) {
+      var id = t.getAttribute('data-toggle');
+      var target = users.filter(function (x) { return x.id === id; })[0];
+      var disabling = target.status !== 'disabled';
+      UI.confirm({
+        title: disabling ? '停用账号' : '启用账号',
+        text: disabling ? '停用后该账号无法登录，已产生的订单不受影响。' : '启用后该账号可恢复登录。',
+        okText: disabling ? '停用' : '启用',
+        danger: disabling
+      }).then(function (ok) {
+        if (!ok) return;
+        API.toggleUser(id).then(function () {
+          UI.toast(disabling ? '账号已停用' : '账号已启用', 'success');
+          load();
+        });
+      });
+    }
+  });
+
+  UI.qs('#resetBtn').addEventListener('click', function () {
+    UI.confirm({ title: '重置演示数据', text: '会把所有订单、工单、账号恢复成初始状态，用于答辩前清场。', okText: '重置', danger: true })
+      .then(function (ok) {
+        if (!ok) return;
+        API.resetDemo().then(function () {
+          UI.toast('已恢复初始数据', 'success');
+          window.setTimeout(function () { window.location.reload(); }, 800);
+        });
+      });
+  });
+})();
+</script>
+</body>
+</html>

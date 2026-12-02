@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>入驻资质审核 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>入驻资质审核</h1>
+          <p>核对营业执照、生产许可与种植规模，通过后账号方可登录平台</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="dashboard.html">返回看板</a>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="pending">待审核</button>
+        <button class="tab" data-key="approved">已通过</button>
+        <button class="tab" data-key="rejected">已驳回</button>
+      </div>
+
+      <section class="card">
+        <div class="card-body" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'regulator', active: 'regulator/audit.html', title: '入驻资质审核' });
+  if (!me) return;
+
+  var users = [], tab = 'pending';
+
+  function render() {
+    var list = users.filter(function (u) { return (u.audit || 'approved') === tab; });
+    UI.qs('#listBox').innerHTML = list.length ? list.map(function (u) {
+      var q = u.qual || {};
+      return '<article class="ticket">' +
+        '<div class="ticket-head">' +
+          '<div class="ticket-title">' + UI.esc(u.org || u.name) + ' · <span class="small muted">' + ROLE_LABEL[u.role] + '</span></div>' +
+          UI.statusBadge(AUDIT_STATUS, u.audit || 'approved') +
+        '</div>' +
+        '<div class="ticket-meta" style="border-top:none;padding-top:6px">' +
+          '<span>' + UI.icon('user', 'i14') + ' ' + UI.esc(u.name) + '</span>' +
+          '<span>' + UI.icon('phone', 'i14') + ' ' + UI.esc(u.phone || '-') + '</span>' +
+          '<span>' + UI.icon('map-pin', 'i14') + ' ' + UI.esc(u.region || '-') + '</span>' +
+          '<span>' + UI.icon('clock', 'i14') + ' ' + (u.createdAt || '').slice(0, 10) + '</span>' +
+        '</div>' +
+        (q.license || q.cert || q.scale
+          ? '<div class="quote mt-16"><strong>提交材料：</strong>' +
+            [q.license, q.cert, q.scale, q.product].filter(Boolean).map(UI.esc).join(' · ') + '</div>'
+          : '') +
+        (u.rejectReason ? '<div class="quote mt-16">驳回原因：' + UI.esc(u.rejectReason) + '</div>' : '') +
+        (tab === 'pending'
+          ? '<div class="ticket-foot"><button class="btn btn-sm btn-secondary" data-reject="' + u.id + '">驳回</button>' +
+            '<button class="btn btn-sm btn-primary" data-approve="' + u.id + '">通过审核</button></div>'
+          : '') +
+      '</article>';
+    }).join('') : UI.empty('这个分类下没有申请', 'badge');
+  }
+
+  function load() {
+    API.listUsers().then(function (list) { users = list; render(); });
+  }
+
+  UI.bindTabs(UI.qs('#tabs'), function (key) { tab = key; render(); });
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var ap = e.target.closest('[data-approve]');
+    var rj = e.target.closest('[data-reject]');
+
+    if (ap) {
+      var id = ap.getAttribute('data-approve');
+      UI.confirm({ title: '通过资质审核', text: '通过后该主体可登录并发布货源 / 下达采购订单。', okText: '通过' })
+        .then(function (ok) {
+          if (!ok) return;
+          API.approveUser(id).then(function () { UI.toast('已通过审核', 'success'); load(); });
+        });
+    }
+
+    if (rj) {
+      var id2 = rj.getAttribute('data-reject');
+      var m = UI.modal({
+        title: '驳回入驻申请', size: 'sm',
+        body: '<div class="field"><label class="field-label">驳回原因<em>*</em></label>' +
+          '<textarea class="textarea" id="rsn" placeholder="如：营业执照与主体名称不一致，请重新上传"></textarea></div>',
+        foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+              '<button class="btn btn-danger" data-act="ok">确认驳回</button>'
+      });
+      m.q('[data-act="cancel"]').addEventListener('click', m.close);
+      m.q('[data-act="ok"]').addEventListener('click', function () {
+        var r = m.q('#rsn').value.trim();
+        if (!r) return UI.toast('请填写驳回原因');
+        API.rejectUser(id2, r).then(function () { m.close(); UI.toast('已驳回并通知申请人', 'success'); load(); });
+      });
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

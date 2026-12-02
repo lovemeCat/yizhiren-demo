@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>售后与工单 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>售后与工单</h1>
+          <p>收到货后发现质量问题、数量差异，可在这里上报，合作社受理后全程留痕</p>
+        </div>
+        <div class="page-head-actions">
+          <button class="btn btn-primary" id="newBtn">上报质量问题</button>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="all">全部</button>
+        <button class="tab" data-key="open">待受理</button>
+        <button class="tab" data-key="processing">处理中</button>
+        <button class="tab" data-key="overdue">已超时</button>
+        <button class="tab" data-key="resolved">已解决</button>
+      </div>
+
+      <section class="card">
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'buyer', active: 'customer/aftersale.html', title: '售后与工单' });
+  if (!me) return;
+
+  var tickets = [];
+  var orders = [];
+  var state = { tab: 'all' };
+
+  function render() {
+    var list = state.tab === 'all' ? tickets : tickets.filter(function (t) { return t.status === state.tab; });
+    UI.qs('#listBox').innerHTML = list.length ? UI.table({
+      head: ['工单', '关联订单', '问题类型', '描述', '状态', '提交时间', { text: '处理方', align: 'right' }],
+      rows: list.map(function (t) {
+        return [
+          '<span class="mono">' + t.id.toUpperCase() + '</span>',
+          '<span class="mono small">' + UI.esc(t.orderNo || '-') + '</span>',
+          UI.esc(t.type),
+          '<span class="truncate" style="display:inline-block;max-width:240px">' + UI.esc(t.desc) + '</span>',
+          UI.statusBadge(TICKET_STATUS, t.status),
+          '<span class="muted small">' + t.createdAt.slice(5, 16) + '</span>',
+          { cls: 'cell-actions', html: '<span class="small muted">' + UI.esc(t.handler || '待分配') + '</span>' }
+        ];
+      })
+    }) : UI.empty('这个分类下还没有工单', 'headset');
+  }
+
+  function load() {
+    API.listTickets({ buyerId: me.id }).then(function (list) {
+      tickets = list;
+      render();
+    }).catch(function (err) { UI.toast('工单加载失败', 'error'); });
+  }
+
+  /* 新建工单 */
+  function openCreate(presetOrder) {
+    var m = UI.modal({
+      title: '上报质量问题',
+      sub: '提交后生成工单，合作社需在 48 小时内受理',
+      size: 'lg',
+      body:
+        '<div class="form-grid">' +
+          '<div class="field span-2"><label class="field-label">关联订单<em>*</em></label>' +
+            '<select class="select" id="orderSel">' +
+              '<option value="">请选择订单</option>' +
+              orders.map(function (o) {
+                return '<option value="' + o.id + '"' + (o.id === presetOrder ? ' selected' : '') + '>' +
+                  o.no + ' · ' + UI.esc(o.items[0].name) + '</option>';
+              }).join('') +
+            '</select></div>' +
+          '<div class="field"><label class="field-label">问题类型</label>' +
+            '<select class="select" id="tType">' +
+              '<option>质量问题</option><option>数量差异</option><option>包装破损</option>' +
+              '<option>物流延误</option><option>售后咨询</option></select></div>' +
+          '<div class="field"><label class="field-label">影响数量</label>' +
+            '<input class="input" id="tQty" placeholder="如：6 斤（选填）"></div>' +
+          '<div class="field span-2"><label class="field-label">问题描述<em>*</em></label>' +
+            '<textarea class="textarea" id="tDesc" placeholder="收货时间、具体现象、希望的解决方式"></textarea></div>' +
+          '<div class="field span-2"><label class="field-label">上传凭证</label>' +
+            '<div class="tag">演示版暂不支持真实上传，接入后端后可存图片地址</div></div>' +
+        '</div>' +
+        '<div id="tErr" class="auth-alert mt-12" hidden></div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="send">提交工单</button>'
+    });
+
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="send"]').addEventListener('click', function () {
+      var orderId = m.q('#orderSel').value;
+      var desc = m.q('#tDesc').value.trim();
+      var err = m.q('#tErr');
+      if (!orderId) {
+        err.innerHTML = UI.icon('alert-triangle', 'i16') + '<span>请选择关联订单</span>';
+        err.hidden = false;
+        return;
+      }
+      if (!desc) {
+        err.innerHTML = UI.icon('alert-triangle', 'i16') + '<span>请描述具体问题</span>';
+        err.hidden = false;
+        return;
+      }
+      var order = orders.filter(function (o) { return o.id === orderId; })[0];
+      API.createTicket({
+        orderId: orderId,
+        orderNo: order ? order.no : '',
+        buyerId: me.id,
+        goodsId: order ? order.items[0].goodsId : '',
+        type: m.q('#tType').value,
+        desc: desc + (m.q('#tQty').value.trim() ? '（涉及数量 ' + m.q('#tQty').value.trim() + '）' : '')
+      }).then(function () {
+        m.close();
+        UI.toast('工单已提交，等待合作社受理', 'success');
+        load();
+      });
+    });
+  }
+
+  UI.qs('#newBtn').addEventListener('click', function () { openCreate(UI.param('order')); });
+  UI.bindTabs(UI.qs('#tabs'), function (key) { state.tab = key; render(); });
+
+  Promise.all([API.listOrders({ buyerId: me.id }), API.listTickets({ buyerId: me.id })]).then(function (res) {
+    orders = res[0].filter(function (o) { return ['received', 'completed', 'in_transit'].indexOf(o.status) >= 0; });
+    tickets = res[1];
+    render();
+    if (UI.param('order')) openCreate(UI.param('order'));
+  }).catch(function () {
+    UI.toast('数据加载失败', 'error');
+  });
+})();
+</script>
+</body>
+</html>

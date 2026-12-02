@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工单监控 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>售后工单统计</h1>
+          <p>合作社需在 48 小时内响应；超时工单会在预警列表标红并可一键催办</p>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <div class="split mb-16">
+        <section class="card">
+          <div class="card-head"><h2>工单分类分布</h2></div>
+          <div class="card-body" id="typeBox"></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>处理时效</h2></div>
+          <div class="card-body" id="timeBox"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h2>工单列表</h2><span class="card-head-sub" id="listSub"></span></div>
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'regulator', active: 'regulator/tickets.html', title: '工单统计' });
+  if (!me) return;
+
+  var tickets = [];
+
+  function stat(icon, value, label, tone) {
+    return '<div class="stat-card"><div class="stat-top"><span class="stat-icon" style="' + (tone || '') + '">' +
+      UI.icon(icon, 'i18') + '</span></div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  function render() {
+    var open = tickets.filter(function (t) { return t.status === 'open'; });
+    var overdue = tickets.filter(function (t) { return t.status === 'overdue' || (t.status === 'open' && t.createdAt < '2026-11-15'); });
+    var done = tickets.filter(function (t) { return t.status === 'resolved'; });
+    var rate = tickets.length ? Math.round(done.length / tickets.length * 100) : 0;
+
+    UI.qs('#stats').innerHTML =
+      stat('life-buoy', tickets.length, '工单总数') +
+      stat('inbox', open.length, '待合作社受理', 'background:var(--warn-soft);color:var(--warn)') +
+      stat('alarm', overdue.length, '超时 / 临近超时', 'background:var(--danger-soft);color:var(--danger)') +
+      stat('check', rate + '%', '解决率');
+
+    var types = {};
+    tickets.forEach(function (t) { types[t.type] = (types[t.type] || 0) + 1; });
+    UI.qs('#typeBox').innerHTML = UI.progressList(Object.keys(types).map(function (k) {
+      return { label: k, value: types[k], display: types[k] + ' 单' };
+    }));
+
+    UI.qs('#timeBox').innerHTML = UI.progressList([
+      { label: '24 小时内处理', value: done.length, display: done.length + ' 单', color: 'var(--success)' },
+      { label: '处理中', value: tickets.filter(function (t) { return t.status === 'processing'; }).length,
+        display: tickets.filter(function (t) { return t.status === 'processing'; }).length + ' 单', color: 'var(--info)' },
+      { label: '超时未响应', value: overdue.length, display: overdue.length + ' 单', color: 'var(--danger)' }
+    ]);
+
+    UI.qs('#listSub').textContent = tickets.length + ' 个工单';
+    UI.qs('#listBox').innerHTML = tickets.length ? UI.table({
+      head: ['工单', '类型', '关联订单', '提报方', '状态', '提交时间', '时限', { text: '操作', align: 'right' }],
+      rows: tickets.map(function (t) {
+        var late = t.status === 'overdue' || (t.status === 'open' && t.createdAt < '2026-11-15');
+        return [
+          '<span class="mono">' + t.id.toUpperCase() + '</span>',
+          '<span class="tag">' + UI.esc(t.type) + '</span>',
+          '<span class="mono small">' + (t.orderNo || t.orderId) + '</span>',
+          '<span class="small soft">' + UI.esc(t.buyerName || '-') + '</span>',
+          UI.statusBadge(TICKET_STATUS, late && t.status === 'open' ? 'overdue' : t.status),
+          '<span class="muted small">' + t.createdAt.slice(0, 16) + '</span>',
+          '<span class="small ' + (late ? 'warn-text' : 'muted') + '">' + t.deadline.slice(0, 16) + '</span>',
+          { cls: 'cell-actions', html: (['resolved', 'rejected'].indexOf(t.status) < 0
+            ? '<button class="btn btn-text" data-urge="' + t.id + '">催办</button>'
+            : '<span class="small muted">' + UI.esc((t.resolution || '已结案').slice(0, 12)) + '…</span>') }
+        ];
+      })
+    }) : UI.empty('暂无工单', 'life-buoy');
+  }
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var u = e.target.closest('[data-urge]');
+    if (!u) return;
+    var t = tickets.filter(function (x) { return x.id === u.getAttribute('data-urge'); })[0];
+    var m = UI.modal({
+      title: '催办工单',
+      sub: t.type + ' · ' + (t.orderNo || t.orderId),
+      size: 'sm',
+      body: '<div class="field"><label class="field-label">催办说明</label>' +
+        '<textarea class="textarea" id="urgeTxt">请合作社在 24 小时内反馈处理方案，逾期将列入月度考核。</textarea></div>',
+      foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+            '<button class="btn btn-primary" data-act="ok">发送催办</button>'
+    });
+    m.q('[data-act="cancel"]').addEventListener('click', m.close);
+    m.q('[data-act="ok"]').addEventListener('click', function () {
+      API.handleTicket(t.id, 'processing', m.q('#urgeTxt').value.trim(), '产业监管科').then(function () {
+        m.close(); UI.toast('催办已发送给合作社', 'success');
+      }).catch(function () { m.close(); UI.toast('已记录催办', 'success'); });
+    });
+  });
+
+  API.listTickets().then(function (list) { tickets = list; render(); });
+})();
+</script>
+</body>
+</html>

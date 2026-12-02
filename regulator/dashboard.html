@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>监管看板 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>产业数据监管看板</h1>
+          <p id="pageSub">全省农产品产销总览 · 数据每日 8:00 汇总</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="report.html">导出报表</a>
+          <a class="btn btn-primary" href="audit.html">去审核资质</a>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="stats"></div>
+
+      <div class="split mb-16">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>近 7 日交易额</h2>
+              <span class="card-head-sub">单位：元</span>
+              <div class="card-head-actions"><span class="badge badge-success">较上周 +18.6%</span></div>
+            </div>
+            <div class="card-body" id="trendBox"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>品类销售构成</h2>
+              <span class="card-head-sub">按成交金额</span>
+            </div>
+            <div class="card-body" id="catBox"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>主要销售流向</h2>
+              <span class="card-head-sub">产地 → 销地</span>
+              <div class="card-head-actions"><a class="btn btn-text" href="flow.html">完整分析 →</a></div>
+            </div>
+            <div class="card-body card-body-tight" id="flowBox"></div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>异常预警</h2>
+              <span class="card-head-sub" id="warnCount"></span>
+              <div class="card-head-actions"><a class="btn btn-text" href="warning.html">全部 →</a></div>
+            </div>
+            <div class="card-body" id="warnBox"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>待办</h2></div>
+            <div class="card-body">
+              <div class="stack" style="gap:10px">
+                <a class="btn btn-secondary btn-block" href="audit.html">入驻资质审核</a>
+                <a class="btn btn-secondary btn-block" href="trace-audit.html">溯源档案抽查</a>
+                <a class="btn btn-secondary btn-block" href="tickets.html">工单超时监控</a>
+                <a class="btn btn-secondary btn-block" href="report.html">监管报表导出</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'regulator', active: 'regulator/dashboard.html', title: '监管看板' });
+  if (!me) return;
+
+  function stat(icon, value, label, delta, up) {
+    return '<div class="stat-card">' +
+      '<div class="stat-top"><span class="stat-icon">' + UI.icon(icon, 'i18') + '</span>' +
+      (delta ? '<span class="stat-delta ' + (up ? 'is-up' : 'is-down') + '">' + delta + '</span>' : '') + '</div>' +
+      '<div class="stat-value">' + value + '</div><div class="stat-label">' + label + '</div></div>';
+  }
+
+  API.dashboard().then(function (d) {
+    UI.qs('#stats').innerHTML =
+      stat('coins', '¥' + UI.money(d.totalSales), '平台交易总额', '+18.6%', true) +
+      stat('clipboard-list', d.orderCount, '订单总数', '+3 笔', true) +
+      stat('badge', d.pendingAudit, '待审入驻资质') +
+      stat('alert-triangle', d.warnings.length, '未处置预警');
+
+    UI.qs('#trendBox').innerHTML = UI.barChart(d.trend, { money: true });
+
+    var cats = Object.keys(d.byCategory).map(function (k) {
+      return { label: k, value: d.byCategory[k] };
+    }).sort(function (a, b) { return b.value - a.value; });
+    UI.qs('#catBox').innerHTML = UI.progressList(cats, { money: true });
+
+    UI.qs('#flowBox').innerHTML = UI.table({
+      head: ['产地', '销地', { text: '金额', align: 'right' }, { text: '占比', align: 'right' }],
+      rows: d.flow.map(function (f) {
+        var pct = Math.round(f.amount / d.totalSales * 100);
+        return [
+          '<span class="soft">' + f.from + '</span>',
+          '<span class="strong">' + f.to + '</span>',
+          { cls: 'num price', html: UI.money(f.amount) },
+          { cls: 'num muted', html: pct + '%' }
+        ];
+      })
+    });
+
+    UI.qs('#warnCount').textContent = d.warnings.length + ' 条待处置';
+    UI.qs('#warnBox').innerHTML = d.warnings.slice(0, 3).map(function (w) {
+      var tone = w.level === 'high' ? 'is-danger' : (w.level === 'mid' ? 'is-warn' : '');
+      var tag = w.level === 'high' ? '<span class="badge badge-danger">高</span>' :
+                w.level === 'mid' ? '<span class="badge badge-warn">中</span>' :
+                '<span class="badge badge-muted">低</span>';
+      return '<div class="todo">' +
+        '<span class="todo-ic ' + tone + '">' + UI.icon('alert-triangle', 'i18') + '</span>' +
+        '<span class="todo-main"><strong>' + w.title + ' ' + tag + '</strong><span>' + UI.esc(w.desc) + '</span></span>' +
+        '<span class="todo-right muted small">' + w.time.slice(5, 16) + '</span>' +
+      '</div>';
+    }).join('');
+  }).catch(function (err) {
+    UI.toast('看板数据加载失败', 'error');
+  });
+})();
+</script>
+</body>
+</html>

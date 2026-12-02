@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单处理 · 益智仁</title>
+<link rel="icon" href="../assets/icons/favicon.svg">
+<link rel="stylesheet" href="../css/common.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="appSidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+
+    <main class="content">
+      <div class="page-head">
+        <div class="page-head-main">
+          <h1>订单处理</h1>
+          <p id="pageSub">正在加载…</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-secondary" href="outbound.html">出库台账</a>
+          <a class="btn btn-primary" href="reconcile.html">对账统计</a>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" data-key="all">全部</button>
+        <button class="tab" data-key="pending_confirm">待接单</button>
+        <button class="tab" data-key="confirmed">已确认</button>
+        <button class="tab" data-key="preparing">备货中</button>
+        <button class="tab" data-key="running">已出库 / 在途</button>
+        <button class="tab" data-key="closed">已完成 / 关闭</button>
+      </div>
+
+      <section class="card">
+        <div class="card-body card-body-tight" id="listBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="../js/sprite.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/ui.js"></script>
+  <script src="../js/agent.js"></script>
+<script>
+(function () {
+  var me = UI.start({ scope: 'supplier', active: 'supplier/orders.html', title: '订单处理' });
+  if (!me) return;
+
+  var orders = [];
+  var state = { tab: 'all' };
+  var GROUPS = {
+    all: function () { return true; },
+    pending_confirm: function (o) { return o.status === 'pending_confirm'; },
+    confirmed: function (o) { return o.status === 'confirmed'; },
+    preparing: function (o) { return o.status === 'preparing'; },
+    running: function (o) { return ['shipped', 'in_transit', 'received'].indexOf(o.status) >= 0; },
+    closed: function (o) { return ['completed', 'rejected', 'cancelled'].indexOf(o.status) >= 0; }
+  };
+
+  function actions(o) {
+    var h = '<a class="btn btn-text" href="../customer/order-detail.html?id=' + o.id + '">详情</a>';
+    if (o.status === 'pending_confirm') {
+      h += '<button class="btn btn-sm btn-primary" data-accept="' + o.id + '">接单</button>';
+      h += '<button class="btn btn-sm btn-secondary" data-reject="' + o.id + '">拒单</button>';
+    }
+    if (o.status === 'confirmed') {
+      h += '<button class="btn btn-sm btn-primary" data-prepare="' + o.id + '">开始备货</button>';
+    }
+    if (o.status === 'preparing') {
+      h += '<a class="btn btn-sm btn-primary" href="outbound.html?id=' + o.id + '">去出库</a>';
+    }
+    if (['shipped', 'in_transit'].indexOf(o.status) >= 0) {
+      h += '<a class="btn btn-sm btn-secondary" href="outbound.html?id=' + o.id + '">录物流</a>';
+    }
+    return h;
+  }
+
+  function render() {
+    var list = orders.filter(GROUPS[state.tab]);
+    UI.qs('#pageSub').textContent = '共 ' + orders.length + ' 笔订单，待接单 ' +
+      orders.filter(function (o) { return o.status === 'pending_confirm'; }).length + ' 笔';
+
+    UI.qs('#listBox').innerHTML = list.length ? UI.table({
+      head: ['订单号', '采购方', '商品', { text: '金额', align: 'right' }, '状态', '下单时间', { text: '操作', align: 'right' }],
+      rows: list.map(function (o) {
+        return [
+          '<span class="mono">' + o.no + '</span>',
+          '<span class="soft">' + UI.esc(o.buyerOrg || o.buyerName) + '</span>',
+          '<span class="truncate" style="display:inline-block;max-width:190px">' + UI.esc(o.items[0].name) +
+            (o.items.length > 1 ? ' 等 ' + o.items.length + ' 项' : '') + '</span>',
+          { cls: 'num price', html: UI.money(o.amount) },
+          UI.statusBadge(ORDER_STATUS, o.status),
+          '<span class="muted small">' + o.createdAt.slice(5, 16) + '</span>',
+          { cls: 'cell-actions', html: actions(o) }
+        ];
+      })
+    }) : UI.empty('这个分类下没有订单', 'clipboard-list');
+  }
+
+  function load() {
+    API.listOrders({ supplierId: me.id }).then(function (list) {
+      orders = list;
+      render();
+    });
+  }
+
+  UI.bindTabs(UI.qs('#tabs'), function (key) { state.tab = key; render(); });
+
+  UI.qs('#listBox').addEventListener('click', function (e) {
+    var acc = e.target.closest('[data-accept]');
+    var rej = e.target.closest('[data-reject]');
+    var prep = e.target.closest('[data-prepare]');
+
+    if (acc) {
+      var id1 = acc.getAttribute('data-accept');
+      var o1 = orders.filter(function (x) { return x.id === id1; })[0];
+      UI.confirm({
+        title: '确认接单',
+        text: '接收 ' + (o1.buyerOrg || o1.buyerName) + ' 的订单（' + o1.no + '），接单后请按时备货出库。',
+        okText: '确认接单'
+      }).then(function (ok) {
+        if (!ok) return;
+        API.updateOrderStatus(id1, 'confirmed', '合作社已接单，开始安排备货').then(function () {
+          UI.toast('已接单', 'success');
+          load();
+        });
+      });
+    }
+
+    if (rej) {
+      var id2 = rej.getAttribute('data-reject');
+      var m = UI.modal({
+        title: '拒单说明',
+        sub: '拒单后采购方会看到原因，需重新选择货源',
+        size: 'sm',
+        body: '<div class="field"><label class="field-label">拒单原因<em>*</em></label>' +
+          '<textarea class="textarea" id="rejectReason" placeholder="如：当前批次已售完，建议下周再来"></textarea></div>',
+        foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
+              '<button class="btn btn-danger" data-act="ok">确认拒单</button>'
+      });
+      m.q('[data-act="cancel"]').addEventListener('click', m.close);
+      m.q('[data-act="ok"]').addEventListener('click', function () {
+        var r = m.q('#rejectReason').value.trim();
+        if (!r) return UI.toast('请填写拒单原因');
+        API.rejectOrder(id2, r).then(function () {
+          m.close();
+          UI.toast('已拒单并通知采购方', 'success');
+          load();
+        });
+      });
+    }
+
+    if (prep) {
+      API.updateOrderStatus(prep.getAttribute('data-prepare'), 'preparing', '开始备货，安排包装与装车').then(function () {
+        UI.toast('已进入备货', 'success');
+        load();
+      });
+    }
+  });
+
+  load();
+  /* 高亮从工作台点进来的订单 */
+  var focusId = UI.param('id');
+  if (focusId) {
+    window.setTimeout(function () {
+      var row = UI.qsa('#listBox .table tbody tr').filter(function (tr) {
+        return tr.innerText.indexOf(focusId) >= 0 || tr.innerHTML.indexOf(focusId) >= 0;
+      })[0];
+      if (row) {
+        row.style.background = 'var(--primary-soft)';
+        row.scrollIntoView({ block: 'center' });
+      }
+    }, 600);
+  }
+})();
+</script>
+</body>
+</html>
