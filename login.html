@@ -20,18 +20,18 @@
       </span>
       <div>
         <strong>益智仁</strong>
-        <span>农产品供应链协同平台</span>
+        <span>南药供应链协同平台</span>
       </div>
     </div>
 
     <div class="auth-pitch">
-      <h1>从果园到餐桌，<br>每一个环节都<em>可查、可信、可追</em></h1>
+      <h1>从林下到上市，<br>每一个环节都<em>可查、可信、可追</em></h1>
       <p>面向农户、合作社、采购商与产业监管部门的产销协同平台：货源发布、订单交易、仓储物流、生产档案、一码溯源、产业看板，一条链路打通。</p>
 
       <div class="auth-points">
         <div class="auth-point">
           <span class="ic"><svg class="icon i16" aria-hidden="true"><use href="#i-qr-code"></use></svg></span>
-          <div><strong>一码溯源</strong><span>批次绑定地块、农事、采摘、物流全过程</span></div>
+          <div><strong>一码溯源</strong><span>批次绑定地块、农事、采收、物流全过程</span></div>
         </div>
         <div class="auth-point">
           <span class="ic"><svg class="icon i16" aria-hidden="true"><use href="#i-truck"></use></svg></span>
@@ -126,12 +126,12 @@
 
           <div class="field">
             <label class="field-label" for="regOrg" id="orgLabel">主体名称<em>*</em></label>
-            <input class="input" id="regOrg" name="org" placeholder="如：澄迈福山福橙种植专业合作社" required>
+            <input class="input" id="regOrg" name="org" placeholder="如：琼中湾岭益智种植专业合作社" required>
           </div>
 
           <div class="field">
             <label class="field-label" for="regRegion">所在地区<em>*</em></label>
-            <input class="input" id="regRegion" name="region" placeholder="如：海南省 澄迈县 福山镇" required>
+            <input class="input" id="regRegion" name="region" placeholder="如：海南省 琼中黎族苗族自治县 湾岭镇" required>
           </div>
 
           <div class="auth-section-title">账号信息</div>
@@ -162,7 +162,7 @@
           <div class="field">
             <label class="field-label" for="regScale">生产经营规模</label>
             <textarea class="textarea" id="regScale" name="scale"
-                      placeholder="如：种植面积 320 亩，年产福橙 480 吨（选填，审核时会参考）"></textarea>
+                      placeholder="如：林下套种 320 亩，年产益智干果 6.4 吨（选填，审核时会参考）"></textarea>
           </div>
 
           <button class="btn btn-primary btn-lg btn-block" type="submit" id="regBtn">提交入驻申请</button>
@@ -273,7 +273,7 @@
       ? '主体名称<em>*</em>'
       : '主体名称（个人可不填）';
     UI.qs('#regOrg').placeholder = orgRequired
-      ? '如：澄迈福山福橙种植专业合作社'
+      ? '如：琼中湾岭益智种植专业合作社'
       : '个人买家可留空';
   }
   roleEl.addEventListener('change', syncOrgLabel);

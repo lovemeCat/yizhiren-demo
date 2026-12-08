@@ -22,7 +22,7 @@ var CONFIG = {
 /* ---------- 本地存储：模拟数据库 ---------- */
 
 var Db = {
-  KEY: 'ogl_db_v1',
+  KEY: 'yzr_db_v1',
   _cache: null,
 
   read: function () {
@@ -82,7 +82,7 @@ function nowText() {
 function orderNo() {
   var d = new Date();
   function p(n) { return n < 10 ? '0' + n : '' + n; }
-  return 'OG' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+  return 'YZ' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
          p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
 }
 
@@ -221,7 +221,7 @@ function mock(method, path, body) {
     };
     d.goods.unshift(ng);
     d.inventory.unshift({ id: nextId('inv', d.inventory), goodsId: ng.id, batch: 'B' + nowText().slice(0, 7).replace('-', '-'),
-      qty: ng.stock, unit: ng.unit, inAt: nowText().slice(0, 10), expireAt: '', warehouse: '澄迈福山一号仓', status: 'normal' });
+      qty: ng.stock, unit: ng.unit, inAt: nowText().slice(0, 10), expireAt: '', warehouse: '琼中湾岭一号仓', status: 'normal' });
     save();
     return delay({ ok: true, goods: ng });
   }
@@ -250,7 +250,7 @@ function mock(method, path, body) {
         qty: qty, unit: ag.unit,
         inAt: nowText().slice(0, 10),
         expireAt: body.expireAt || '',
-        warehouse: body.warehouse || '澄迈福山一号仓',
+        warehouse: body.warehouse || '琼中湾岭一号仓',
         status: 'normal'
       });
     } else if (qty < 0) {
@@ -416,7 +416,7 @@ function mock(method, path, body) {
 
   if (p === '/traces' && method === 'POST') {
     var t = {
-      id: nextId('tr', d.traces), code: body.code || ('OG26A' + Math.floor(Math.random() * 900000 + 100000)),
+      id: nextId('tr', d.traces), code: body.code || ('YZ26A' + Math.floor(Math.random() * 900000 + 100000)),
       goodsId: body.goodsId, batch: body.batch, plotId: body.plotId || 'p1', harvestId: body.harvestId || 'h1',
       orderId: body.orderId || null, coopId: 'u6', createdAt: nowText().slice(0, 10), scanCount: 0,
       events: body.events || [{ time: nowText().slice(0, 10), title: '生成溯源码', desc: '批次 ' + body.batch + ' 溯源档案建立', type: 'trace' }]
@@ -518,7 +518,7 @@ function mock(method, path, body) {
     if (!ht) return Promise.reject({ code: 404, message: '工单不存在' });
     ht.status = body.action === 'resolve' ? 'resolved' : (body.action === 'reject' ? 'rejected' : 'processing');
     ht.resolution = body.note || '';
-    ht.handler = body.handler || '海南热带果蔬联合社';
+    ht.handler = body.handler || '海南益智产销联合社';
     save();
     return delay({ ok: true, ticket: ht });
   }
@@ -709,25 +709,25 @@ function mock(method, path, body) {
       byCategory: byCategory,
       byStatus: byStatus,
       trend: [
-        { label: '11-11', value: 12340 }, { label: '11-12', value: 5440 }, { label: '11-13', value: 10560 },
-        { label: '11-14', value: 9000 }, { label: '11-15', value: 15600 }, { label: '11-16', value: 18680 },
-        { label: '11-17', value: 64000 }
+        { label: '11-11', value: 3200 }, { label: '11-12', value: 25600 }, { label: '11-13', value: 10560 },
+        { label: '11-14', value: 52000 }, { label: '11-15', value: 84000 }, { label: '11-16', value: 14200 },
+        { label: '11-17', value: 36040 }
       ],
       topGoods: d.goods.slice().sort(function (a, b) { return b.sales - a.sales; }).slice(0, 5)
         .map(function (g) { return { name: g.name, sales: g.sales, amount: g.sales * g.price, image: g.image }; }),
       flow: [
-        { from: '澄迈 福山', to: '海口 琼山', amount: 5440 },
-        { from: '澄迈 福山', to: '海口 美兰', amount: 15600 },
-        { from: '三亚 崖州', to: '海口 美兰', amount: 9000 },
-        { from: '定安 龙湖', to: '海口 琼山', amount: 64000 },
-        { from: '白沙 牙叉', to: '海口 美兰', amount: 18680 }
+        { from: '琼中 湾岭', to: '海口 琼山', amount: 25600 },
+        { from: '琼中 湾岭', to: '海口 美兰', amount: 84000 },
+        { from: '琼中 红毛', to: '海口 美兰', amount: 52000 },
+        { from: '琼中 湾岭', to: '海口 琼山', amount: 34000 },
+        { from: '琼中 湾岭', to: '海口 美兰', amount: 8600 }
       ],
       warnings: [
-        { level: 'high', title: '溯源码异常扫描', desc: 'OG26A1025003 两小时内扫描 5 次，跨 3 个市县，疑似窜货', time: '2026-11-16 20:15' },
-        { level: 'high', title: '工单超时', desc: '工单 t3 已超时 26 小时未处理，涉及冷链温控记录缺失', time: '2026-11-15 12:30' },
-        { level: 'mid', title: '库存临期', desc: '批次 B2026-1012（福橙一级果 1200 斤）距到期 18 天', time: '2026-11-17 08:00' },
-        { level: 'mid', title: '资质即将到期', desc: '澄迈福橙种植合作社 绿色食品认证 2026-12-31 到期', time: '2026-11-14 09:10' },
-        { level: 'low', title: '价格异动', desc: '福橙一级果 7 日内均价上涨 8.4%，高于全省均值', time: '2026-11-13 15:40' }
+        { level: 'high', title: '溯源码异常扫描', desc: 'YZ26A1025003 两小时内扫描 5 次，跨 3 个市县，疑似窜货', time: '2026-11-16 20:15' },
+        { level: 'high', title: '工单超时', desc: '工单 t3 已超时 26 小时未处理，涉及防潮包装破损', time: '2026-11-15 12:30' },
+        { level: 'mid', title: '库存临期', desc: '批次 B2026-0512（益智仁一级干果 1200 斤）距到期 18 天', time: '2026-11-17 08:00' },
+        { level: 'mid', title: '资质即将到期', desc: '琼中益智种植合作社 绿色食品认证 2026-12-31 到期', time: '2026-11-14 09:10' },
+        { level: 'low', title: '价格异动', desc: '益智仁一级干果 7 日内均价上涨 8.4%，高于全省均值', time: '2026-11-13 15:40' }
       ]
     });
   }
@@ -735,7 +735,7 @@ function mock(method, path, body) {
   if (p === '/stats/flow' && method === 'GET') {
     return delay(d.orders.map(function (o) {
       var buyer = d.users.filter(function (u) { return u.id === o.buyerId; })[0] || {};
-      return { orderNo: o.no, from: '澄迈 福山', to: buyer.region || '未知', amount: o.amount, buyerName: buyer.name, buyerRole: buyer.role, status: o.status, time: o.createdAt };
+      return { orderNo: o.no, from: '琼中 湾岭', to: buyer.region || '未知', amount: o.amount, buyerName: buyer.name, buyerRole: buyer.role, status: o.status, time: o.createdAt };
     }));
   }
 

@@ -18,7 +18,7 @@
       <div class="page-head">
         <div class="page-head-main">
           <h1>溯源档案核查</h1>
-          <p>抽查溯源码档案是否完整（地块 → 农事 → 采摘 → 检测），发现异常可标记存疑</p>
+          <p>抽查溯源码档案是否完整（地块 → 农事 → 采收 → 检测），发现异常可标记存疑</p>
         </div>
         <div class="page-head-actions">
           <a class="btn btn-secondary" href="warning.html">异常预警</a>
@@ -91,7 +91,7 @@
             '<div class="kv-item"><div class="kv-label">种植地块</div><div class="kv-value is-soft">' + UI.esc(t.plot.name || '-') + '</div></div>' +
             '<div class="kv-item"><div class="kv-label">地块面积 / 品种</div><div class="kv-value is-soft">' +
               (t.plot.area || '-') + ' 亩 · ' + UI.esc(t.plot.variety || '-') + '</div></div>' +
-            '<div class="kv-item"><div class="kv-label">采摘批次</div><div class="kv-value mono">' +
+            '<div class="kv-item"><div class="kv-label">采收批次</div><div class="kv-value mono">' +
               UI.esc(t.harvest.batch || t.batch) + '</div></div>' +
             '<div class="kv-item"><div class="kv-label">质检结论</div><div class="kv-value is-soft">' +
               UI.esc(t.harvest.quality || '未记录') + '</div></div>' +
@@ -104,7 +104,7 @@
               '<div class="timeline-title">' + UI.esc(e.title) + '</div>' +
               '<div class="timeline-desc">' + UI.esc(e.desc) + '</div></div>';
           }).join('') + '</div>' +
-          '<div class="quote mt-16"><strong>核查要点：</strong>地块信息与采摘批次是否对应；农事记录是否有用药记录；检测项是否含农残、糖度。</div>',
+          '<div class="quote mt-16"><strong>核查要点：</strong>地块信息与采收批次是否对应；农事记录是否有用药记录；检测项是否含农残、含水率。</div>',
         foot: '<button class="btn btn-secondary" data-act="close">关闭</button>' +
               '<button class="btn btn-primary" data-act="pass">核查合规</button>'
       });

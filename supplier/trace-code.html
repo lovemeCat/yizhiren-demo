@@ -18,10 +18,10 @@
       <div class="page-head">
         <div class="page-head-main">
           <h1>溯源码生成与绑定</h1>
-          <p>一个溯源码对应一个采摘批次，绑定后消费者扫码即可看到完整生产档案</p>
+          <p>一个溯源码对应一个采收批次，绑定后消费者扫码即可看到完整生产档案</p>
         </div>
         <div class="page-head-actions">
-          <a class="btn btn-secondary" href="production.html?tab=harvest">采摘批次</a>
+          <a class="btn btn-secondary" href="production.html?tab=harvest">采收批次</a>
           <button class="btn btn-primary" id="newBtn">生成溯源码</button>
         </div>
       </div>
@@ -38,8 +38,8 @@
           <div class="card-head"><h2>标签样式预览</h2></div>
           <div class="card-body">
             <div class="trace-label" id="labelBox">
-              <div class="trace-label-head">澄迈福橙 · 特级果</div>
-              <div class="trace-label-code mono">OG26A1101001</div>
+              <div class="trace-label-head">琼中益智仁 · 特级干果</div>
+              <div class="trace-label-code mono">YZ26A0520001</div>
               <div class="trace-label-foot">扫码溯源 · 益智仁平台</div>
             </div>
             <p class="small muted mt-16">实际印刷标签时，把编码替换成二维码图片即可。
@@ -107,10 +107,10 @@
   UI.qs('#newBtn').addEventListener('click', function () {
     var m = UI.modal({
       title: '生成溯源码',
-      sub: '选择采摘批次与商品，系统按批次生成唯一编码',
+      sub: '选择采收批次与商品，系统按批次生成唯一编码',
       size: 'lg',
       body: '<div class="form-grid">' +
-        '<div class="field span-2"><label class="field-label">采摘批次<em>*</em></label><select class="select" id="tHarv">' +
+        '<div class="field span-2"><label class="field-label">采收批次<em>*</em></label><select class="select" id="tHarv">' +
           harvests.map(function (h) {
             return '<option value="' + h.id + '">' + h.batch + ' · ' + UI.esc(h.plotName || '') + ' · ' + UI.money(h.qty) + h.unit + '</option>';
           }).join('') + '</select></div>' +
@@ -118,9 +118,9 @@
           goods.map(function (g) { return '<option value="' + g.id + '">' + UI.esc(g.name) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field"><label class="field-label">绑定订单</label><select class="select" id="tOrder"><option value="">暂不绑定</option></select></div>' +
         '<div class="field span-2"><label class="field-label">溯源码（留空自动生成）</label>' +
-          '<input class="input mono" id="tCode" placeholder="OG26A1101xxx"></div>' +
+          '<input class="input mono" id="tCode" placeholder="YZ26A0520xxx"></div>' +
         '</div>' +
-        '<p class="small muted mt-8">编码规则：OG + 年份(2) + 产地码 + 批次序号。同一批次可重复申请多枚码，用于不同包装规格。</p>',
+        '<p class="small muted mt-8">编码规则：YZ + 年份(2) + 产地码 + 批次序号。同一批次可重复申请多枚码，用于不同包装规格。</p>',
       foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
             '<button class="btn btn-primary" data-act="ok">生成并绑定</button>'
     });
@@ -128,7 +128,7 @@
     m.q('[data-act="ok"]').addEventListener('click', function () {
       var hid = m.q('#tHarv').value;
       var h = harvests.filter(function (x) { return x.id === hid; })[0];
-      if (!h) return UI.toast('请选择采摘批次');
+      if (!h) return UI.toast('请选择采收批次');
       API.createTrace({
         goodsId: m.q('#tGoods').value,
         batch: h.batch,

@@ -48,14 +48,14 @@
 
   var goods = [];
   var IMAGES = [
-    { v: 'assets/images/orange.jpg', t: '福橙' },
-    { v: 'assets/images/product-orange.jpg', t: '橙果特写' },
-    { v: 'assets/images/tea.jpg', t: '茶叶' },
-    { v: 'assets/images/product-tea.jpg', t: '茶罐' },
-    { v: 'assets/images/honey.jpg', t: '蜂蜜' },
-    { v: 'assets/images/mango.jpg', t: '芒果' },
-    { v: 'assets/images/rice.jpg', t: '大米' },
-    { v: 'assets/images/grains.jpg', t: '杂粮' }
+    { v: 'assets/images/orange.jpg', t: '益智仁干果' },
+    { v: 'assets/images/product-orange.jpg', t: '干果特写' },
+    { v: 'assets/images/tea.jpg', t: '益智酒' },
+    { v: 'assets/images/product-tea.jpg', t: '茶盒' },
+    { v: 'assets/images/honey.jpg', t: '益智蜜' },
+    { v: 'assets/images/mango.jpg', t: '益智蜜饯' },
+    { v: 'assets/images/rice.jpg', t: '益智仁粉' },
+    { v: 'assets/images/grains.jpg', t: '益智礼盒' }
   ];
 
   function render() {
@@ -96,20 +96,20 @@
   }
 
   function form(g) {
-    g = g || { name: '', category: '水果', spec: '', price: '', unit: '斤', stock: '', minQty: 100, origin: '', image: 'assets/images/orange.jpg', desc: '' };
-    var cats = ['水果', '茶叶', '蜂蜜', '粮油', '干货', '禽蛋'];
+    g = g || { name: '', category: '南药干果', spec: '', price: '', unit: '斤', stock: '', minQty: 100, origin: '', image: 'assets/images/orange.jpg', desc: '' };
+    var cats = ['南药干果', '益智蜜', '益智茶', '深加工', '礼盒'];
     return '<div class="form-grid">' +
       '<div class="field span-2"><label class="field-label">商品名称<em>*</em></label>' +
-        '<input class="input" id="gName" value="' + UI.esc(g.name) + '" placeholder="如：澄迈福橙·特级果"></div>' +
+        '<input class="input" id="gName" value="' + UI.esc(g.name) + '" placeholder="如：琼中益智仁·特级干果"></div>' +
       '<div class="field"><label class="field-label">品类<em>*</em></label><select class="select" id="gCat">' +
         cats.map(function (c) { return '<option' + (g.category === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
       '</select></div>' +
       '<div class="field"><label class="field-label">规格</label>' +
-        '<input class="input" id="gSpec" value="' + UI.esc(g.spec) + '" placeholder="如：75-80mm 果径 / 单果 200g"></div>' +
+        '<input class="input" id="gSpec" value="' + UI.esc(g.spec) + '" placeholder="如：干果整粒 / 含水率≤12%"></div>' +
       '<div class="field"><label class="field-label">产地</label>' +
-        '<input class="input" id="gOrigin" value="' + UI.esc(g.origin) + '" placeholder="如：海南 澄迈 福山镇"></div>' +
+        '<input class="input" id="gOrigin" value="' + UI.esc(g.origin) + '" placeholder="如：海南 琼中 湾岭镇"></div>' +
       '<div class="field"><label class="field-label">价格（元）<em>*</em></label>' +
-        '<input class="input" id="gPrice" inputmode="decimal" value="' + g.price + '" placeholder="6.8"></div>' +
+        '<input class="input" id="gPrice" inputmode="decimal" value="' + g.price + '" placeholder="32"></div>' +
       '<div class="field"><label class="field-label">计价单位</label><select class="select" id="gUnit">' +
         ['斤', '箱', '罐', '瓶', '袋', '盒'].map(function (u) { return '<option' + (g.unit === u ? ' selected' : '') + '>' + u + '</option>'; }).join('') +
       '</select></div>' +
@@ -121,7 +121,7 @@
         IMAGES.map(function (m) { return '<option value="' + m.v + '"' + (g.image === m.v ? ' selected' : '') + '>' + m.t + '</option>'; }).join('') +
       '</select></div>' +
       '<div class="field span-2"><label class="field-label">商品说明</label>' +
-        '<textarea class="textarea" id="gDesc" placeholder="采摘时间、甜度、包装方式等">' + UI.esc(g.desc || '') + '</textarea></div>' +
+        '<textarea class="textarea" id="gDesc" placeholder="采收时间、甜度、包装方式等">' + UI.esc(g.desc || '') + '</textarea></div>' +
     '</div>';
   }
 

@@ -49,8 +49,8 @@
           <section class="card">
             <div class="card-head"><h2>包装建议</h2></div>
             <div class="card-body small soft">
-              <p>· 柑橘类建议 10kg / 箱，内衬防震网套；</p>
-              <p class="mt-8">· 出库单需绑定采摘批次编号，才能生成对应溯源码；</p>
+              <p>· 干果类建议 10kg / 箱，内衬防潮袋；</p>
+              <p class="mt-8">· 出库单需绑定采收批次编号，才能生成对应溯源码；</p>
               <p class="mt-8">· 录入车牌与司机电话，便于采购方在途联系。</p>
             </div>
           </section>
@@ -148,14 +148,14 @@
             '<div class="field"><label class="field-label">车辆 / 司机</label>' +
               '<input class="input" id="carNo" placeholder="如：琼A·8821F / 王师傅 138****"></div>' +
             '<div class="field span-2"><label class="field-label">节点说明</label>' +
-              '<textarea class="textarea" id="nodeDesc" placeholder="如：澄迈 → 海口 冷链运输，车厢温度 4-6℃"></textarea></div>' +
+              '<textarea class="textarea" id="nodeDesc" placeholder="如：琼中 → 海口 干线运输，车厢干燥通风"></textarea></div>' +
           '</div>'
         : '<div class="form-grid">' +
             '<div class="field"><label class="field-label">绑定装箱批次<em>*</em></label>' +
               '<select class="select" id="batch">' + batchOpts + '</select>' +
               '<span class="field-hint">批次决定生成哪一组溯源码</span></div>' +
             '<div class="field"><label class="field-label">包装规格</label>' +
-              '<input class="input" id="packSpec" value="10kg / 箱，内衬网套"></div>' +
+              '<input class="input" id="packSpec" value="10kg / 箱，内衬防潮袋"></div>' +
             '<div class="field"><label class="field-label">装箱数量</label>' +
               '<input class="input" id="packQty" inputmode="numeric" value="' + Math.ceil(o.items[0].qty / 20) + '"></div>' +
             '<div class="field"><label class="field-label">承运车辆 / 司机</label>' +

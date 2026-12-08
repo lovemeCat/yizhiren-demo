@@ -304,7 +304,7 @@ var UI = {
     side.innerHTML =
       '<a class="side-brand" href="' + BASE + 'index.html">' +
         '<span class="side-brand-mark">' + UI.icon('leaf', 'i18') + '</span>' +
-        '<span class="side-brand-text"><strong>益智仁</strong><span>农产品供应链协同平台</span></span>' +
+        '<span class="side-brand-text"><strong>益智仁</strong><span>南药供应链协同平台</span></span>' +
       '</a>' +
       '<nav class="side-nav">' + navHtml + '</nav>' +
       '<div class="side-foot">' +

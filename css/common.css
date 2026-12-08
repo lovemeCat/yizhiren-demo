@@ -23,11 +23,14 @@
   --ink-muted: hsl(150 6% 46%);       /* 说明灰 */
 
   --line: hsl(100 10% 90%);           /* 描边 */
+  /* 强调描边：卡片悬停、虚线框 */
   --line-strong: hsl(100 8% 82%);
   --bg: hsl(80 10% 97%);              /* 页面底 */
   --surface: #ffffff;                 /* 卡片底 */
+  /* 米白：交替行、演示框背景 */
   --cream: #f7f6f1;
 
+  /* 语义色：成功/警告/危险/信息，带 -soft 的是同色浅底 */
   --success: hsl(146 45% 32%);
   --success-soft: hsl(146 40% 95%);
   --warn: #b87400;
@@ -37,22 +40,28 @@
   --info: #2b6cb0;
   --info-soft: #e8f0fa;
 
+  /* 圆角三档：小控件 / 卡片 / 大面板 */
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 18px;
 
+  /* 阴影三档：静态 / 悬停浮起 / 弹层 */
   --shadow-sm: 0 1px 2px rgba(20, 50, 35, .06);
   --shadow: 0 8px 24px -14px rgba(20, 60, 40, .22);
   --shadow-lg: 0 24px 60px -22px rgba(15, 45, 30, .3);
 
+  /* 全站统一缓动曲线，所有 transition 都用它 */
   --ease: cubic-bezier(.4, 0, .2, 1);
+  /* 侧栏宽度、顶栏高度：改整体骨架尺寸就改这两个 */
   --side-w: 232px;
   --top-h: 60px;
 }
 
 /* ---------- 2. 基础重置 ---------- */
+/* 统一盒模型：宽高包含 padding 和边框，算宽度不用再加 */
 * { box-sizing: border-box; }
 
+/* 页面内锚点跳转平滑滚动 */
 html { scroll-behavior: smooth; }
 
 body {
@@ -86,6 +95,7 @@ button { font: inherit; color: inherit; }
 .i28 { width: 28px; height: 28px; }
 
 /* ---------- 3. 应用外壳 ---------- */
+/* 整页两列：左边固定侧栏 + 右边自适应内容（手机端见第 12 节） */
 .app {
   display: grid;
   grid-template-columns: var(--side-w) 1fr;
@@ -126,6 +136,7 @@ button { font: inherit; color: inherit; }
 .side-brand-text strong { display: block; font-size: 15px; letter-spacing: .5px; }
 .side-brand-text span { display: block; font-size: 11px; color: var(--ink-muted); }
 
+/* 菜单区自己滚，底部「返回门户 / 退出登录」常驻不滚 */
 .side-nav { padding: 12px 10px 24px; overflow-y: auto; flex: 1; }
 
 .side-group-title {
@@ -238,6 +249,7 @@ button { font: inherit; color: inherit; }
 
 /* 内容区 */
 .main { display: flex; flex-direction: column; min-width: 0; }
+/* 内容区：桌面 28px 内边距，窄屏降到 16px */
 .content { padding: 24px 28px 48px; flex: 1; }
 .content-narrow { max-width: 1080px; }
 
@@ -258,6 +270,7 @@ button { font: inherit; color: inherit; }
 .breadcrumb .icon { width: 12px; height: 12px; opacity: .5; }
 
 /* ---------- 4. 按钮 ---------- */
+/* 按钮基类：先写 .btn，再叠颜色类 btn-primary / secondary / ghost / danger / text */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -297,6 +310,7 @@ button { font: inherit; color: inherit; }
 .btn-block { width: 100%; }
 
 /* ---------- 5. 卡片 ---------- */
+/* 卡片：白底 + 细描边 + 圆角，页面上每一块内容都用它包 */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -358,6 +372,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- 6. 表格 ---------- */
 .table-wrap { width: 100%; overflow-x: auto; }
+/* 表格：外层 .table-wrap 负责横向滚动，窄屏不会撑破页面 */
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .table thead th {
   text-align: left;
@@ -390,6 +405,7 @@ button { font: inherit; color: inherit; }
 .cell-media span { display: block; font-size: 11.5px; color: var(--ink-muted); }
 
 /* ---------- 7. 表单 ---------- */
+/* 两列表单栅格：字段加 .span-2 就占满一整行 */
 .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .form-grid .span-2 { grid-column: 1 / -1; }
 
@@ -399,6 +415,7 @@ button { font: inherit; color: inherit; }
 .field-hint { font-size: 11.5px; color: var(--ink-muted); }
 .field-error { font-size: 11.5px; color: var(--danger); }
 
+/* 输入类统一外观：高度、描边、聚焦高亮都在这里调 */
 .input, .select, .textarea {
   width: 100%;
   padding: 9px 11px;
@@ -418,6 +435,7 @@ button { font: inherit; color: inherit; }
 }
 .input:disabled, .select:disabled { background: #f6f6f4; color: var(--ink-muted); }
 .textarea { resize: vertical; min-height: 78px; line-height: 1.6; }
+/* 下拉框：隐藏系统箭头，用 background 画自己的三角 */
 .select {
   appearance: none;
   background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7570' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -440,9 +458,11 @@ button { font: inherit; color: inherit; }
   background: var(--surface);
 }
 .check input { margin: 0; accent-color: var(--primary); }
+/* 勾选态：:has 让整张卡片跟着变色（Chrome 105+ / Safari 15.4+） */
 .check:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 600; }
 
 /* 工具条：筛选、搜索 */
+/* 工具条：列表页上方的搜索与筛选，窄屏自动换行 */
 .toolbar {
   display: flex;
   align-items: center;
@@ -458,6 +478,7 @@ button { font: inherit; color: inherit; }
 .search-box .input { padding-left: 32px; min-width: 220px; }
 
 /* 页签 */
+/* 页签：选中态靠底部那条颜色线区分 */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap; }
 .tab {
   padding: 9px 14px;
@@ -474,6 +495,7 @@ button { font: inherit; color: inherit; }
 .tab.is-active { color: var(--primary); border-bottom-color: var(--primary); }
 
 /* ---------- 8. 标记与状态 ---------- */
+/* 状态标记：小胶囊，配 badge-success / warn / danger / info / muted */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -534,6 +556,7 @@ button { font: inherit; color: inherit; }
 .pager-info { margin-right: auto; font-size: 12px; color: var(--ink-muted); }
 
 /* ---------- 9. 提示与弹窗 ---------- */
+/* 轻提示：固定屏幕上方居中，加 .is-show 才出现 */
 .toast {
   position: fixed;
   left: 50%;
@@ -556,6 +579,7 @@ button { font: inherit; color: inherit; }
 .toast.is-success { background: var(--success); }
 
 /* 遮罩弹窗：不用动画，任何 webview 打开即可见 */
+/* 弹窗：全屏遮罩 + 居中白卡，点遮罩关闭由 JS 控制 */
 .modal-mask {
   position: fixed;
   inset: 0;
@@ -613,6 +637,7 @@ button { font: inherit; color: inherit; }
 body.modal-open { overflow: hidden; }
 
 /* ---------- 10. 时间轴与键值 ---------- */
+/* 时间轴：竖线和节点圆点都是 ::before 画的 */
 .timeline { position: relative; padding-left: 22px; }
 .timeline::before {
   content: "";
@@ -649,6 +674,7 @@ body.modal-open { overflow: hidden; }
 .kv-item .kv-value.is-soft { font-weight: 500; color: var(--ink-soft); }
 
 /* 两栏布局 */
+/* 详情页分栏：主内容 + 右侧信息栏，1100px 以下自动堆成一列 */
 .split { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
 .split-wide { grid-template-columns: 1fr 420px; }
 @media (max-width: 1100px) { .split, .split-wide { grid-template-columns: 1fr; } }
@@ -666,12 +692,14 @@ body.modal-open { overflow: hidden; }
 .strong { font-weight: 600; }
 .small { font-size: 12.5px; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .3px; }
+/* 价格：自带 ¥ 前缀；tabular-nums 让数字等宽，列表里不会左右跳 */
 .price { color: var(--primary); font-weight: 700; font-variant-numeric: tabular-nums; }
 .price::before { content: "¥"; font-size: .82em; margin-right: 1px; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---------- 12. 响应式 ---------- */
+/* 1024px 以下：侧栏收成抽屉，点左上角按钮滑出，遮罩盖住正文 */
 @media (max-width: 1024px) {
   .app { grid-template-columns: 1fr; }
   .sidebar {
@@ -746,6 +774,7 @@ body.modal-open { overflow: hidden; }
 .side-foot .side-link { font-size: 12.5px; }
 
 /* ---------- 14. 货源卡片（市场、推荐位共用） ---------- */
+/* 货源卡片网格：auto-fill 自适应列数，窗口越宽排得越多 */
 .p-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(218px, 1fr));
@@ -764,6 +793,7 @@ body.modal-open { overflow: hidden; }
 .p-card:hover { box-shadow: var(--shadow); border-color: var(--line-strong); }
 .p-thumb-wrap { position: relative; }
 .p-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eef0ec; }
+/* 图片左上角角标：当季新货 / 批发价 / 蜜制 */
 .p-flag {
   position: absolute;
   left: 10px;
@@ -800,6 +830,7 @@ body.modal-open { overflow: hidden; }
 .todo-right { margin-left: auto; flex: none; }
 
 /* ---------- 15. 图表（纯 CSS / SVG，零依赖） ---------- */
+/* 柱状图：纯 div + 百分比高度，不引图表库 */
 .bars {
   display: flex;
   align-items: flex-end;
@@ -831,6 +862,7 @@ body.modal-open { overflow: hidden; }
 .legend-dot { width: 9px; height: 9px; border-radius: 3px; }
 
 /* ---------- 16. 溯源标签 ---------- */
+/* 溯源标签：等宽字体 + 字距，模拟打印机出的码 */
 .trace-label {
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius);

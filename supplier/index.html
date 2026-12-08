@@ -98,7 +98,7 @@
         stat('sprout', plots.length, '个', '我的地块') +
         stat('leaf', plots.reduce(function (s, p) { return s + p.area; }, 0), '亩', '种植面积') +
         stat('file-text', logs.length, '条', '农事记录') +
-        stat('package', harvests.length, '批', '采摘批次');
+        stat('package', harvests.length, '批', '采收批次');
 
       UI.qs('#todoTitle').textContent = '地块概览';
       UI.qs('#todoSub').textContent = '点击进入生产档案维护';
@@ -107,7 +107,7 @@
         return '<a class="todo" href="production.html?plot=' + p.id + '">' +
           '<span class="todo-ic">' + UI.icon('sprout', 'i18') + '</span>' +
           '<span class="todo-main"><strong>' + UI.esc(p.name) + '</strong>' +
-          '<span>' + p.area + ' 亩 · ' + UI.esc(p.crop) + ' · ' + UI.esc(p.variety) + ' · 最近采摘 ' + p.lastHarvest + '</span></span>' +
+          '<span>' + p.area + ' 亩 · ' + UI.esc(p.crop) + ' · ' + UI.esc(p.variety) + ' · 最近采收 ' + p.lastHarvest + '</span></span>' +
           '<span class="todo-right">' + UI.icon('chevron', 'i16') + '</span></a>';
       }).join('');
 
@@ -124,11 +124,11 @@
         return '<div class="todo"><span class="todo-ic is-warn">' + UI.icon('package', 'i18') + '</span>' +
           '<span class="todo-main"><strong>' + UI.esc(h.batch) + '（' + UI.esc(h.plotName) + '）</strong>' +
           '<span>' + UI.money(h.qty) + ' ' + h.unit + ' · ' + UI.esc(h.gradeRatio || '') + '</span></span></div>';
-      }).join('') || UI.empty('暂无采摘批次', 'package');
+      }).join('') || UI.empty('暂无采收批次', 'package');
 
       UI.qs('#quickBox').innerHTML =
-        '<a class="btn btn-secondary btn-block" href="production.html">维护果园与农事</a>' +
-        '<a class="btn btn-secondary btn-block" href="production.html?tab=harvest">录入采摘分级</a>' +
+        '<a class="btn btn-secondary btn-block" href="production.html">维护林下地块与农事</a>' +
+        '<a class="btn btn-secondary btn-block" href="production.html?tab=harvest">录入采收分级</a>' +
         '<a class="btn btn-secondary btn-block" href="trace-code.html">查看溯源码</a>';
     });
     return;

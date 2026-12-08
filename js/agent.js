@@ -14,8 +14,8 @@
 (function () {
   'use strict';
 
-  var KEY_PREFIX = 'ogl_agent_msgs_';   /* 会话记录按账号隔离，仅本机保存 */
-  var LEGACY_KEY = 'ogl_agent_msgs';    /* 旧版全局键，登录时清掉，避免串号 */
+  var KEY_PREFIX = 'yzr_agent_msgs_';   /* 会话记录按账号隔离，仅本机保存 */
+  var LEGACY_KEY = 'yzr_agent_msgs';    /* 旧版全局键，登录时清掉，避免串号 */
   var MAX_KEEP = 30;
   var mounted = false;
   var busy = false;

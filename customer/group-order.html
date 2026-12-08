@@ -74,7 +74,7 @@
           </div>
           <div class="card-body">
             <textarea class="textarea" id="pasteArea" style="min-height:180px;font-family:ui-monospace,Menlo,monospace"
-              placeholder="澄迈福橙·特级果	200	海南省 海口市 琼山区 南北水果市场&#10;五指山野生蜂蜜	60	海南省 海口市 琼山区 南北水果市场"></textarea>
+              placeholder="琼中益智仁·特级干果	200	海南省 海口市 琼山区 南北农产品批发市场&#10;琼中益智蜜	60	海南省 海口市 琼山区 南北农产品批发市场"></textarea>
             <div class="row mt-12">
               <button class="btn btn-primary" id="submitPaste">解析并提交</button>
               <button class="btn btn-ghost" id="fillSample">填入示例数据</button>
@@ -193,9 +193,9 @@
 
   UI.qs('#fillSample').addEventListener('click', function () {
     UI.qs('#pasteArea').value =
-      '澄迈福橙·特级果\t200\t海南省 海口市 美兰区 海航物业 职工之家\n' +
-      '五指山野生蜂蜜\t60\t海南省 海口市 美兰区 海航物业 职工之家\n' +
-      '白沙绿茶·明前特级\t40\t海南省 海口市 美兰区 海航物业 职工之家';
+      '琼中益智仁·特级干果\t200\t海南省 海口市 美兰区 海航物业 职工之家\n' +
+      '琼中益智蜜\t60\t海南省 海口市 美兰区 海航物业 职工之家\n' +
+      '琼中益智酒·500ml\t40\t海南省 海口市 美兰区 海航物业 职工之家';
   });
 
   UI.qs('#submitPaste').addEventListener('click', function () {

@@ -18,7 +18,7 @@
       <div class="page-head">
         <div class="page-head-main">
           <h1>一码溯源</h1>
-          <p>输入包装上的溯源码，查看从果园地块到物流签收的完整档案</p>
+          <p>输入包装上的溯源码，查看从林下地块到物流签收的完整档案</p>
         </div>
       </div>
 
@@ -27,7 +27,7 @@
           <div class="toolbar" style="margin-bottom:0">
             <div class="search-box" style="flex:1">
               <svg class="icon" aria-hidden="true"><use href="#i-qr-code"></use></svg>
-              <input class="input" id="codeInput" placeholder="请输入溯源码，如 OG26A1101001"
+              <input class="input" id="codeInput" placeholder="请输入溯源码，如 YZ26A0520001"
                      style="width:100%;min-width:200px" autocomplete="off">
             </div>
             <button class="btn btn-primary" id="queryBtn">查询档案</button>
@@ -105,8 +105,8 @@
                 '<div class="kv-item"><div class="kv-label">供货主体</div><div class="kv-value">' + UI.esc(t.coopName || '-') + '</div></div>' +
                 '<div class="kv-item"><div class="kv-label">种植地块</div><div class="kv-value">' + UI.esc(plot.name || '-') + '</div></div>' +
                 '<div class="kv-item"><div class="kv-label">地块面积 / 品种</div><div class="kv-value is-soft">' + (plot.area || '-') + ' 亩 · ' + UI.esc(plot.variety || '-') + '</div></div>' +
-                '<div class="kv-item"><div class="kv-label">采摘批次</div><div class="kv-value is-soft">' + UI.esc(harvest.batch || t.batch) + '</div></div>' +
-                '<div class="kv-item"><div class="kv-label">采摘日期</div><div class="kv-value is-soft">' + UI.esc(harvest.date || '-') + '</div></div>' +
+                '<div class="kv-item"><div class="kv-label">采收批次</div><div class="kv-value is-soft">' + UI.esc(harvest.batch || t.batch) + '</div></div>' +
+                '<div class="kv-item"><div class="kv-label">采收日期</div><div class="kv-value is-soft">' + UI.esc(harvest.date || '-') + '</div></div>' +
                 '<div class="kv-item"><div class="kv-label">分级情况</div><div class="kv-value is-soft">' + UI.esc(harvest.gradeRatio || '-') + '</div></div>' +
               '</div>' +
             '</div>' +

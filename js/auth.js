@@ -16,7 +16,7 @@ var BASE = (function () {
 })();
 
 var Auth = {
-  KEY: 'ogl_session',
+  KEY: 'yzr_session',
   _user: undefined,
 
   /* 读取会话 */

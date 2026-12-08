@@ -18,7 +18,7 @@
       <div class="page-head">
         <div class="page-head-main">
           <h1>生产档案管理</h1>
-          <p>果园地块建档 → 农事操作记录 → 采摘与分级，构成溯源档案的底层数据</p>
+          <p>林下地块建档 → 农事操作记录 → 采收与晾晒，构成溯源档案的底层数据</p>
         </div>
         <div class="page-head-actions">
           <button class="btn btn-secondary" id="exportBtn">导出档案</button>
@@ -27,9 +27,9 @@
       </div>
 
       <div class="tabs" id="tabs">
-        <button class="tab is-active" data-key="plots">果园地块</button>
+        <button class="tab is-active" data-key="plots">林下地块</button>
         <button class="tab" data-key="farming">农事记录</button>
-        <button class="tab" data-key="harvest">采摘与分级</button>
+        <button class="tab" data-key="harvest">采收与分级</button>
       </div>
 
       <div id="panelPlots">
@@ -53,7 +53,7 @@
         <div class="toolbar">
           <select class="select" id="plotSelH"><option value="">全部地块</option></select>
           <div class="toolbar-info" id="harvInfo"></div>
-          <button class="btn btn-primary" id="newHarvBtn">录入采摘</button>
+          <button class="btn btn-primary" id="newHarvBtn">录入采收</button>
         </div>
         <section class="card"><div class="card-body card-body-tight" id="harvBox"></div></section>
       </div>
@@ -124,9 +124,9 @@
   function renderHarvest() {
     var pid = UI.qs('#plotSelH').value;
     var list = harvests.filter(function (h) { return !pid || h.plotId === pid; });
-    UI.qs('#harvInfo').textContent = list.length + ' 个采摘批次';
+    UI.qs('#harvInfo').textContent = list.length + ' 个采收批次';
     UI.qs('#harvBox').innerHTML = list.length ? UI.table({
-      head: ['批次号', '地块', '采摘日期', { text: '数量', align: 'right' }, '分级比例', '质检'],
+      head: ['批次号', '地块', '采收日期', { text: '数量', align: 'right' }, '分级比例', '质检'],
       rows: list.map(function (h) {
         return ['<span class="mono">' + h.batch + '</span>', UI.esc(h.plotName),
           '<span class="muted small">' + h.date + '</span>',
@@ -134,7 +134,7 @@
           '<span class="small soft">' + UI.esc(h.gradeRatio || '-') + '</span>',
           '<span class="small soft">' + UI.esc(h.quality || '-') + '</span>'];
       })
-    }) : UI.empty('暂无采摘批次', 'package');
+    }) : UI.empty('暂无采收批次', 'package');
   }
 
   function load() {
@@ -154,12 +154,12 @@
 
   UI.qs('#newPlotBtn').addEventListener('click', function () {
     var m = UI.modal({
-      title: '新建果园地块', size: 'lg',
+      title: '新建林下地块', size: 'lg',
       body: '<div class="form-grid">' +
         '<div class="field span-2"><label class="field-label">地块名称<em>*</em></label>' +
-          '<input class="input" id="pName" placeholder="如：福山镇 4 号果园"></div>' +
-        '<div class="field"><label class="field-label">作物</label><input class="input" id="pCrop" value="福橙"></div>' +
-        '<div class="field"><label class="field-label">品种</label><input class="input" id="pVar" value="纽荷尔"></div>' +
+          '<input class="input" id="pName" placeholder="如：湾岭镇 4 号林下益智地"></div>' +
+        '<div class="field"><label class="field-label">作物</label><input class="input" id="pCrop" value="益智"></div>' +
+        '<div class="field"><label class="field-label">品种</label><input class="input" id="pVar" value="海南益智"></div>' +
         '<div class="field"><label class="field-label">面积（亩）</label><input class="input" id="pArea" inputmode="numeric" value="50"></div>' +
         '<div class="field"><label class="field-label">株数</label><input class="input" id="pTrees" inputmode="numeric" value="2000"></div>' +
         '<div class="field"><label class="field-label">种植年份</label><input class="input" id="pYear" inputmode="numeric" value="2020"></div>' +
@@ -187,7 +187,7 @@
         '<div class="field span-2"><label class="field-label">所属地块<em>*</em></label><select class="select" id="fPlot">' +
           plots.map(function (p) { return '<option value="' + p.id + '">' + UI.esc(p.name) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field"><label class="field-label">类型</label><select class="select" id="fType">' +
-          ['施肥', '灌溉', '修剪', '病虫害防治', '除草', '检测'].map(function (t) { return '<option>' + t + '</option>'; }).join('') +
+          ['施肥', '清园', '抚育管护', '病虫害防治', '除草', '检测'].map(function (t) { return '<option>' + t + '</option>'; }).join('') +
         '</select></div>' +
         '<div class="field"><label class="field-label">日期</label><input class="input" id="fDate" type="date"></div>' +
         '<div class="field span-2"><label class="field-label">操作内容<em>*</em></label>' +
@@ -209,15 +209,15 @@
 
   UI.qs('#newHarvBtn').addEventListener('click', function () {
     var m = UI.modal({
-      title: '录入采摘与分级', size: 'lg',
+      title: '录入采收与分级', size: 'lg',
       body: '<div class="form-grid">' +
         '<div class="field span-2"><label class="field-label">地块<em>*</em></label><select class="select" id="hPlot">' +
           plots.map(function (p) { return '<option value="' + p.id + '">' + UI.esc(p.name) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label class="field-label">采摘日期</label><input class="input" id="hDate" type="date"></div>' +
+        '<div class="field"><label class="field-label">采收日期</label><input class="input" id="hDate" type="date"></div>' +
         '<div class="field"><label class="field-label">数量（斤）</label><input class="input" id="hQty" inputmode="numeric" placeholder="8000"></div>' +
         '<div class="field"><label class="field-label">分级比例</label><input class="input" id="hRatio" value="特级 60% / 一级 32% / 等外 8%"></div>' +
-        '<div class="field"><label class="field-label">质检结论</label><input class="input" id="hQuality" placeholder="糖度 13.2°Bx，农残快检合格"></div>' +
-        '<div class="field span-2"><label class="field-label">采摘班组</label><input class="input" id="hPicker" value="采果队 12 人"></div>' +
+        '<div class="field"><label class="field-label">质检结论</label><input class="input" id="hQuality" placeholder="含水率 11.2%，农残快检合格"></div>' +
+        '<div class="field span-2"><label class="field-label">采收班组</label><input class="input" id="hPicker" value="采收队 12 人"></div>' +
         '</div>' +
         '<p class="small muted mt-8">保存后自动生成批次号，可在「溯源码管理」里绑定溯源码。</p>',
       foot: '<button class="btn btn-secondary" data-act="cancel">取消</button>' +
@@ -226,7 +226,7 @@
     m.q('[data-act="cancel"]').addEventListener('click', m.close);
     m.q('[data-act="ok"]').addEventListener('click', function () {
       var qty = Number(m.q('#hQty').value);
-      if (!(qty > 0)) return UI.toast('请填写采摘数量');
+      if (!(qty > 0)) return UI.toast('请填写采收数量');
       var date = m.q('#hDate').value || new Date().toISOString().slice(0, 10);
       API.createHarvest({
         plotId: m.q('#hPlot').value,
@@ -235,7 +235,7 @@
         gradeRatio: m.q('#hRatio').value.trim(),
         quality: m.q('#hQuality').value.trim(),
         picker: m.q('#hPicker').value.trim()
-      }).then(function () { m.close(); UI.toast('采摘批次已录入', 'success'); load(); });
+      }).then(function () { m.close(); UI.toast('采收批次已录入', 'success'); load(); });
     });
   });
 

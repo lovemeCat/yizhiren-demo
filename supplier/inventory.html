@@ -120,7 +120,7 @@
       return;
     }
 
-    var defWh = inv.length ? inv[0].warehouse : '澄迈福山一号仓';
+    var defWh = inv.length ? inv[0].warehouse : '琼中湾岭一号仓';
     var m = UI.modal({
       title: '新增入库',
       sub: '入库会同步增加该商品的在售库存',
@@ -140,7 +140,7 @@
     m.q('[data-act="ok"]').addEventListener('click', function () {
       var q = Number(m.q('#inQty').value);
       if (!(q > 0)) return UI.toast('请输入入库数量');
-      var wh = m.q('#inWh').value.trim() || '澄迈福山一号仓';
+      var wh = m.q('#inWh').value.trim() || '琼中湾岭一号仓';
       var exp = new Date(Date.now() + 60 * 864e5);
       var expStr = exp.getFullYear() + '-' + String(exp.getMonth() + 1).padStart(2, '0') + '-' + String(exp.getDate()).padStart(2, '0');
       API.adjustStock(m.q('#inGoods').value, q, { warehouse: wh, expireAt: expStr }).then(function () {
