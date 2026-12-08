@@ -48,14 +48,14 @@
 
   var goods = [];
   var IMAGES = [
-    { v: 'assets/images/orange.jpg', t: '益智仁干果' },
-    { v: 'assets/images/product-orange.jpg', t: '干果特写' },
-    { v: 'assets/images/tea.jpg', t: '益智酒' },
-    { v: 'assets/images/product-tea.jpg', t: '茶盒' },
-    { v: 'assets/images/honey.jpg', t: '益智蜜' },
-    { v: 'assets/images/mango.jpg', t: '益智蜜饯' },
-    { v: 'assets/images/rice.jpg', t: '益智仁粉' },
-    { v: 'assets/images/grains.jpg', t: '益智礼盒' }
+    { v: 'assets/images/yizhiren-ganguo.jpg', t: '益智仁干果' },
+    { v: 'assets/images/yizhiren-ganguo-texie.jpg', t: '干果特写' },
+    { v: 'assets/images/yizhi-jiu.jpg', t: '益智酒' },
+    { v: 'assets/images/yizhiren-chahe.jpg', t: '茶盒' },
+    { v: 'assets/images/yizhi-mi.jpg', t: '益智蜜' },
+    { v: 'assets/images/yizhi-mijian.jpg', t: '益智蜜饯' },
+    { v: 'assets/images/yizhiren-fen.jpg', t: '益智仁粉' },
+    { v: 'assets/images/yizhi-lihe.jpg', t: '益智礼盒' }
   ];
 
   function render() {
@@ -96,7 +96,7 @@
   }
 
   function form(g) {
-    g = g || { name: '', category: '南药干果', spec: '', price: '', unit: '斤', stock: '', minQty: 100, origin: '', image: 'assets/images/orange.jpg', desc: '' };
+    g = g || { name: '', category: '南药干果', spec: '', price: '', unit: '斤', stock: '', minQty: 100, origin: '', image: 'assets/images/yizhiren-ganguo.jpg', desc: '' };
     var cats = ['南药干果', '益智蜜', '益智茶', '深加工', '礼盒'];
     return '<div class="form-grid">' +
       '<div class="field span-2"><label class="field-label">商品名称<em>*</em></label>' +

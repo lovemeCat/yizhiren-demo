@@ -216,7 +216,7 @@ function mock(method, path, body) {
       origin: body.origin || '', grade: body.grade || '一级',
       price: Number(body.price) || 0, unit: body.unit || '斤',
       stock: Number(body.stock) || 0, minQty: Number(body.minQty) || 1,
-      image: body.image || 'assets/images/orange.jpg', tag: body.tag || '',
+      image: body.image || 'assets/images/yizhiren-ganguo.jpg', tag: body.tag || '',
       sales: 0, status: 'on', createdAt: nowText().slice(0, 10)
     };
     d.goods.unshift(ng);

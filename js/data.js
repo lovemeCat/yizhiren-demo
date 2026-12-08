@@ -11,7 +11,7 @@
 
 /* 种子数据版本号：改动 SEED 内容后请同步改这个值，
    浏览器下次打开会自动用新种子覆盖旧 localStorage，无需手动清缓存。 */
-var SEED_VERSION = 'yz-20261208a';
+var SEED_VERSION = 'yz-20261209a';
 
 /* ---------- 全局字典：状态、角色、品类 ---------- */
 
@@ -118,33 +118,33 @@ var SEED = {
   goods: [
     { id: 'g1', supplierId: 'u6', name: '琼中益智仁·特级干果', category: '南药干果', spec: '干果整粒 / 颗粒饱满 / 含水率≤12%',
       origin: '海南 琼中 湾岭镇', grade: '特级', price: 32, unit: '斤', stock: 12000, minQty: 100,
-      image: 'assets/images/orange.jpg', tag: '当季新货', sales: 8640, status: 'on', createdAt: '2026-11-01' },
+      image: 'assets/images/yizhiren-ganguo.jpg', tag: '当季新货', sales: 8640, status: 'on', createdAt: '2026-11-01' },
     { id: 'g2', supplierId: 'u6', name: '琼中益智仁·一级干果', category: '南药干果', spec: '干果整粒 / 颗粒均匀 / 含水率≤12%',
       origin: '海南 琼中 湾岭镇', grade: '一级', price: 28, unit: '斤', stock: 26000, minQty: 200,
-      image: 'assets/images/product-orange.jpg', tag: '批发价', sales: 15230, status: 'on', createdAt: '2026-11-01' },
+      image: 'assets/images/yizhiren-ganguo-texie.jpg', tag: '批发价', sales: 15230, status: 'on', createdAt: '2026-11-01' },
     { id: 'g3', supplierId: 'u6', name: '益智蜜饯·袋装', category: '深加工', spec: '250g / 袋',
       origin: '海南 琼中 湾岭镇', grade: '一级', price: 26, unit: '袋', stock: 8000, minQty: 100,
-      image: 'assets/images/mango.jpg', tag: '蜜制', sales: 4120, status: 'on', createdAt: '2026-10-22' },
+      image: 'assets/images/yizhi-mijian.jpg', tag: '蜜制', sales: 4120, status: 'on', createdAt: '2026-10-22' },
     { id: 'g4', supplierId: 'u6', name: '琼中益智酒·500ml', category: '益智酒', spec: '500ml / 瓶',
       origin: '海南 琼中 湾岭镇', grade: '特级', price: 128, unit: '瓶', stock: 120, minQty: 2,
-      image: 'assets/images/tea.jpg', tag: '南药精酿', sales: 386, status: 'on', createdAt: '2026-04-08' },
+      image: 'assets/images/yizhi-jiu.jpg', tag: '南药精酿', sales: 386, status: 'on', createdAt: '2026-04-08' },
     { id: 'g5', supplierId: 'u6', name: '琼中益智蜜', category: '益智蜜', spec: '500g / 瓶',
       origin: '海南 琼中 红毛镇', grade: '一级', price: 58, unit: '瓶', stock: 640, minQty: 10,
-      image: 'assets/images/honey.jpg', tag: '林下原蜜', sales: 1120, status: 'on', createdAt: '2026-09-15' },
+      image: 'assets/images/yizhi-mi.jpg', tag: '林下原蜜', sales: 1120, status: 'on', createdAt: '2026-09-15' },
     { id: 'g6', supplierId: 'u6', name: '益智仁粉·袋装', category: '深加工', spec: '500g / 袋',
       origin: '海南 琼中 湾岭镇', grade: '一级', price: 68, unit: '袋', stock: 900, minQty: 10,
-      image: 'assets/images/rice.jpg', tag: '低温研磨', sales: 2780, status: 'on', createdAt: '2026-10-05' },
+      image: 'assets/images/yizhiren-fen.jpg', tag: '低温研磨', sales: 2780, status: 'on', createdAt: '2026-10-05' },
     { id: 'g7', supplierId: 'u6', name: '益智仁茶·袋泡茶', category: '益智茶', spec: '20 包 / 盒',
       origin: '海南 琼中 湾岭镇', grade: '一级', price: 48, unit: '盒', stock: 480, minQty: 12,
-      image: 'assets/images/product-honey.jpg', tag: '药食同源', sales: 960, status: 'on', createdAt: '2026-08-20' },
+      image: 'assets/images/yizhiren-cha.jpg', tag: '药食同源', sales: 960, status: 'on', createdAt: '2026-08-20' },
     { id: 'g8', supplierId: 'u6', name: '益智滋补礼盒', category: '礼盒', spec: '4 件装 / 盒',
       origin: '海南 琼中 湾岭镇', grade: '一级', price: 88, unit: '盒', stock: 260, minQty: 5,
-      image: 'assets/images/grains.jpg', tag: '团购优选', sales: 520, status: 'off', createdAt: '2026-09-01' },
+      image: 'assets/images/yizhi-lihe.jpg', tag: '团购优选', sales: 520, status: 'off', createdAt: '2026-09-01' },
 
     /* 农户自有货源（u5 符明昌，入库/上架都用这条打样） */
     { id: 'g9', supplierId: 'u5', name: '湾岭符家益智仁·林下直供', category: '南药干果', spec: '干果整粒 / 林下套种 / 含水率≤12%',
       origin: '海南 琼中 湾岭镇', grade: '一级', price: 26, unit: '斤', stock: 2600, minQty: 50,
-      image: 'assets/images/product-orange.jpg', tag: '农户直供', sales: 1180, status: 'on', createdAt: '2026-11-10' }
+      image: 'assets/images/yizhiren-ganguo-texie.jpg', tag: '农户直供', sales: 1180, status: 'on', createdAt: '2026-11-10' }
   ],
 
   /* 库存台账（按批次） */

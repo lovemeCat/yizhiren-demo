@@ -119,7 +119,7 @@
       head: [{ text: '商品', width: '48%' }, { text: '单价', align: 'right' }, { text: '数量', align: 'right' }, { text: '小计', align: 'right' }],
       rows: o.items.map(function (it) {
         return [
-          '<div class="cell-media"><img src="' + BASE + (it.image || 'assets/images/orange.jpg') + '" alt="">' +
+          '<div class="cell-media"><img src="' + BASE + (it.image || 'assets/images/yizhiren-ganguo.jpg') + '" alt="">' +
             '<div><strong>' + UI.esc(it.name) + '</strong><span>' + UI.esc(it.spec || '') + '</span></div></div>',
           { cls: 'num', html: '¥' + UI.money(it.price) },
           { cls: 'num', html: UI.money(it.qty) + ' ' + UI.esc(it.unit) },
