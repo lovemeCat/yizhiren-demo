@@ -921,11 +921,3 @@ body.modal-open { overflow: hidden; }
   line-height: 1.75;
 }
 .quote-foot { margin-top: 8px; font-size: 12px; color: var(--ink-muted); }
-
-/* ---------- 托管环境清理 ----------
-   豆包网页托管会在页面里注入一个全屏 fixed 的评论 iframe（id: miaoda-html-comment，
-   表现为右下角「豆包」角标 / 「由豆包生成」气泡）。本地 file:// 打开时不存在，
-   只在线上托管时出现，这里统一隐藏，保持界面干净。
-   换成自有服务器/静态托管后这段可以删掉，不会有任何影响。 */
-#miaoda-html-comment,
-iframe[id^="miaoda-html-comment"] { display: none !important; visibility: hidden !important; }
